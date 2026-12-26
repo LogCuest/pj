@@ -756,6 +756,7 @@ button:focus-visible,
 .field-description { max-width: 780px; margin: -4px 0 14px; color: var(--muted); font-size: .9rem; }
 .crow-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .story-field { min-width: 0; }
+.story-field[hidden] { display: none; }
 .field-label {
   color: var(--muted);
   font: 700 12px/1.4 system-ui, sans-serif;

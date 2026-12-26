@@ -49,13 +49,14 @@ const racialTraitCatalog = {
   elf: {
     name: "Elfo",
     icon: "✦",
+    abilityBonus: { amount: 2, defaultAbility: "Destreza" },
     traits: [
       { name: "Visión en la oscuridad", description: "Alcance de 60 pies; en oscuridad completa percibes tonos grises." },
       { name: "Linaje feérico", description: "Ventaja para resistir el estado hechizado; la magia no puede dormirte." },
       { name: "Trance", description: "Meditas durante cuatro horas para obtener el beneficio de un descanso largo." },
       { name: "Idiomas", description: "Común y élfico." }
     ],
-    modifiers: ["Destreza +2", "Competencia: Percepción"],
+    modifiers: ["Competencia: Percepción"],
     subraces: {
       "high-elf": {
         name: "Alto elfo",
@@ -65,8 +66,8 @@ const racialTraitCatalog = {
           { name: "Truco", description: "Elige un truco de mago; se lanza usando Inteligencia." },
           { name: "Idioma adicional", description: "Elige un idioma que puedas hablar, leer y escribir." }
         ],
+        abilityBonus: { amount: 1, defaultAbility: "Inteligencia" },
         modifiers: [
-          "Inteligencia +1",
           "Competencias: arco corto, espada corta, espada larga y arco largo"
         ]
       },
@@ -78,8 +79,8 @@ const racialTraitCatalog = {
           { name: "Pies veloces", description: "Tu velocidad base caminando es de 35 pies." },
           { name: "Máscara de la naturaleza", description: "Puedes intentar ocultarte con cobertura natural ligera, como follaje, lluvia, nieve o niebla." }
         ],
+        abilityBonus: { amount: 1, defaultAbility: "Sabiduría" },
         modifiers: [
-          "Sabiduría +1",
           "Competencias: arco corto, espada corta, espada larga y arco largo"
         ]
       },
@@ -92,8 +93,8 @@ const racialTraitCatalog = {
           { name: "Sensibilidad a la luz solar", description: "La luz solar directa dificulta ataques y pruebas de Percepción que dependan de la vista." },
           { name: "Magia drow", description: "Conoces luces danzantes; desde nivel 3 puedes lanzar fuego feérico y desde nivel 5, oscuridad, una vez cada uno por descanso largo. Usas Carisma." }
         ],
+        abilityBonus: { amount: 1, defaultAbility: "Carisma" },
         modifiers: [
-          "Carisma +1",
           "Competencias: espada corta, estoque y ballesta de mano"
         ]
       }
@@ -102,6 +103,7 @@ const racialTraitCatalog = {
   dwarf: {
     name: "Enano",
     icon: "⚒",
+    abilityBonus: { amount: 2, defaultAbility: "Constitución" },
     traits: [
       { name: "Tamaño y velocidad", description: "Tamaño mediano; velocidad caminando de 25 pies, que no disminuye por llevar armadura pesada." },
       { name: "Visión en la oscuridad", description: "Alcance de 60 pies; en oscuridad completa percibes tonos grises." },
@@ -111,7 +113,7 @@ const racialTraitCatalog = {
       { name: "Conocimiento pétreo", description: "Tu experiencia con piedra ayuda en pruebas de Historia relacionadas con su origen." },
       { name: "Idiomas", description: "Común y enano." }
     ],
-    modifiers: ["Constitución +2"],
+    modifiers: [],
     subraces: {
       "hill-dwarf": {
         name: "Enano de las colinas",
@@ -119,7 +121,8 @@ const racialTraitCatalog = {
         traits: [
           { name: "Resistencia enana", description: "Tu máximo de puntos de golpe aumenta en 1 por cada nivel." }
         ],
-        modifiers: ["Sabiduría +1"]
+        abilityBonus: { amount: 1, defaultAbility: "Sabiduría" },
+        modifiers: []
       },
       "mountain-dwarf": {
         name: "Enano de las montañas",
@@ -127,7 +130,8 @@ const racialTraitCatalog = {
         traits: [
           { name: "Entrenamiento en armaduras", description: "Tienes competencia con armaduras ligeras y medias." }
         ],
-        modifiers: ["Fuerza +2"]
+        abilityBonus: { amount: 2, defaultAbility: "Fuerza" },
+        modifiers: []
       },
       duergar: {
         name: "Duergar",
@@ -138,15 +142,18 @@ const racialTraitCatalog = {
           { name: "Sensibilidad a la luz solar", description: "La luz solar directa dificulta ataques y pruebas de Percepción que dependan de la vista." },
           { name: "Magia duergar", description: "Desde nivel 3 puedes agrandarte o reducirte; desde nivel 5, volverte invisible. Cada conjuro se usa una vez por descanso largo y solo te afecta a ti." }
         ],
-        modifiers: ["Fuerza +1"]
+        abilityBonus: { amount: 1, defaultAbility: "Fuerza" },
+        modifiers: []
       }
     }
   }
 };
 const fieldGroups = [
-  { title: "1. Información personal", fields: [
+  { title: "1. Información personal", description: "Con la opción de Tasha, puedes asignar cada aumento racial a una característica distinta.", fields: [
     ["nickname", "Apodo, si tiene uno"], ["age", "Edad"],
     ["race", "Raza"], ["subrace", "Subraza (obligatoria para elfo y enano)"],
+    ["racial-bonus-primary", "Bonificador racial"],
+    ["racial-bonus-secondary", "Bonificador de subraza"],
     ["custom-race", "Nombre de raza personalizada"], ["race-description", "Descripción breve de la raza"],
     ["pronouns", "Pronombres"], ["appearance", "¿Cómo es físicamente? ¿Tiene alguna marca o detalle distintivo?"],
     ["clothing", "¿Cómo suele vestir?"]
@@ -305,7 +312,8 @@ function getProficiencyBonus() {
 }
 
 function getRollBonus(abilityName, proficient) {
-  return abilityModifier(values[abilityName]) + (proficient ? getProficiencyBonus() : 0);
+  return abilityModifier(getEffectiveAbilityScore(abilityName)) +
+    (proficient ? getProficiencyBonus() : 0);
 }
 
 function renderFields() {
@@ -332,7 +340,11 @@ function renderFields() {
       const label = document.createElement("span");
       label.className = "field-label";
       label.textContent = labelText;
-      const input = document.createElement(id === "race" || id === "subrace" ? "select" : "textarea");
+      const input = document.createElement(
+        ["race", "subrace", "racial-bonus-primary", "racial-bonus-secondary"].includes(id)
+          ? "select"
+          : "textarea"
+      );
       input.id = `field-${id}`;
       input.dataset.characterField = id;
       if (id === "race") {
@@ -342,6 +354,9 @@ function renderFields() {
         input.add(new Option("Enano", "dwarf"));
       } else if (id === "subrace") {
         input.add(new Option("Elige una subraza", ""));
+      } else if (id.startsWith("racial-bonus-")) {
+        input.add(new Option("Elige una característica", ""));
+        for (const ability of abilities) input.add(new Option(ability.name, ability.name));
       } else {
         input.rows = 2;
         if (id === "custom-race") input.maxLength = 80;
@@ -358,9 +373,25 @@ function renderFields() {
     if (document.querySelector("#field-race").value !== "custom") {
       document.querySelector("#field-custom-race").value = "";
     }
-    updateRaceFields("");
+    updateRaceFields("", true);
+    renderAttributes();
+    renderChecks();
+    renderInventory();
   });
-  updateRaceFields("");
+  document.querySelector("#field-subrace").addEventListener("change", event => {
+    updateRaceFields(event.currentTarget.value, true);
+    renderAttributes();
+    renderChecks();
+    renderInventory();
+  });
+  for (const id of ["racial-bonus-primary", "racial-bonus-secondary"]) {
+    document.querySelector(`#field-${id}`).addEventListener("change", () => {
+      renderAttributes();
+      renderChecks();
+      renderInventory();
+    });
+  }
+  updateRaceFields("", true);
 }
 
 function normalizeRaceFields(fields = {}) {
@@ -376,6 +407,18 @@ function normalizeRaceFields(fields = {}) {
   if (!raceSubraces[normalized.race]?.some(option => option.value === normalized.subrace)) {
     normalized.subrace = "";
   }
+  const race = racialTraitCatalog[normalized.race];
+  const subrace = race?.subraces[normalized.subrace];
+  for (const [field, bonus] of [
+    ["racial-bonus-primary", race?.abilityBonus],
+    ["racial-bonus-secondary", subrace?.abilityBonus]
+  ]) {
+    if (!bonus) {
+      normalized[field] = "";
+    } else if (!abilities.some(ability => ability.name === normalized[field])) {
+      normalized[field] = bonus.defaultAbility;
+    }
+  }
   return normalized;
 }
 
@@ -386,7 +429,7 @@ function isRaceSelectionValid(fields) {
   return !normalized.subrace;
 }
 
-function updateRaceFields(selectedSubrace) {
+function updateRaceFields(selectedSubrace, resetBonusTargets = false) {
   const race = document.querySelector("#field-race").value;
   const subraceSelect = document.querySelector("#field-subrace");
   const subraceField = subraceSelect.closest(".story-field");
@@ -401,17 +444,105 @@ function updateRaceFields(selectedSubrace) {
   subraceField.hidden = options.length === 0;
   customRace.required = race === "custom";
   customRaceField.hidden = race !== "custom";
+  const raceData = racialTraitCatalog[race];
+  const subraceData = raceData?.subraces[subraceSelect.value];
+  const bonusFields = [
+    {
+      id: "racial-bonus-primary",
+      title: `Bonificador racial +${raceData?.abilityBonus?.amount || ""}`,
+      bonus: raceData?.abilityBonus
+    },
+    {
+      id: "racial-bonus-secondary",
+      title: `Bonificador de subraza +${subraceData?.abilityBonus?.amount || ""}`,
+      bonus: subraceData?.abilityBonus
+    }
+  ];
+  for (const { id, title, bonus } of bonusFields) {
+    const input = document.querySelector(`#field-${id}`);
+    const field = input.closest(".story-field");
+    field.hidden = !bonus;
+    field.querySelector(".field-label").textContent = title;
+    input.required = Boolean(bonus);
+    if (!bonus) {
+      input.value = "";
+    } else if (
+      resetBonusTargets ||
+      !abilities.some(ability => ability.name === input.value)
+    ) {
+      input.value = bonus.defaultAbility;
+    }
+  }
+}
+
+function getRacialAbilityBonusEntries(fields) {
+  const currentFields = fields || Object.fromEntries(
+    ["race", "subrace", "racial-bonus-primary", "racial-bonus-secondary"]
+      .map(name => [name, document.querySelector(`#field-${name}`).value])
+  );
+  const normalized = normalizeRaceFields(currentFields);
+  const race = racialTraitCatalog[normalized.race];
+  const subrace = race?.subraces[normalized.subrace];
+  const entries = [];
+  for (const [source, bonus, field] of [
+    ["race", race?.abilityBonus, "racial-bonus-primary"],
+    ["subrace", subrace?.abilityBonus, "racial-bonus-secondary"]
+  ]) {
+    if (!bonus) continue;
+    const selectedAbility = normalized[field];
+    const ability = abilities.some(item => item.name === selectedAbility)
+      ? selectedAbility
+      : bonus.defaultAbility;
+    entries.push({ source, amount: bonus.amount, ability });
+  }
+  return entries;
+}
+
+function getRacialAbilityBonuses(fields) {
+  const bonuses = Object.fromEntries(abilities.map(ability => [ability.name, 0]));
+  for (const entry of getRacialAbilityBonusEntries(fields)) {
+    bonuses[entry.ability] += entry.amount;
+  }
+  return bonuses;
+}
+
+function getEffectiveAbilityScore(abilityName) {
+  return values[abilityName] + getRacialAbilityBonuses()[abilityName];
+}
+
+function hasRacialSkillProficiency(skillName) {
+  if (skillName !== "Percepción") return false;
+  const race = document.querySelector("#field-race").value;
+  return race === "elf";
+}
+
+function hasDistinctRacialBonusTargets(fields) {
+  const entries = getRacialAbilityBonusEntries(fields);
+  return entries.length < 2 || entries[0].ability !== entries[1].ability;
+}
+
+function hasValidRacialBonusTargets(fields) {
+  const entries = getRacialAbilityBonusEntries(fields);
+  const fieldBySource = {
+    race: "racial-bonus-primary",
+    subrace: "racial-bonus-secondary"
+  };
+  return entries.every(entry =>
+    abilities.some(ability => ability.name === fields[fieldBySource[entry.source]])
+  ) && hasDistinctRacialBonusTargets(fields);
 }
 
 function renderAttributes() {
   const container = document.querySelector("#attributes-grid");
   container.replaceChildren();
+  const racialBonuses = getRacialAbilityBonuses();
   for (const ability of abilities) {
     const row = document.createElement("div");
     row.className = "ability-row";
     const label = document.createElement("label");
     label.htmlFor = `ability-${ability.code}`;
-    label.textContent = ability.name;
+    const racialBonus = racialBonuses[ability.name];
+    label.textContent = `${ability.name}${racialBonus ? ` (${formatModifier(racialBonus)} racial)` : ""}`;
     const input = document.createElement("input");
     input.id = `ability-${ability.code}`;
     input.type = "number";
@@ -425,7 +556,9 @@ function renderAttributes() {
       if (Number.isInteger(score) && score >= 1 && score <= 12) {
         values[ability.name] = score;
         const modifier = row.querySelector(".ability-modifier");
-        modifier.textContent = formatModifier(abilityModifier(score));
+        modifier.textContent = formatModifier(abilityModifier(
+          score + getRacialAbilityBonuses()[ability.name]
+        ));
         renderChecks();
         renderInventory();
       }
@@ -437,7 +570,7 @@ function renderAttributes() {
     const modifier = document.createElement("span");
     modifier.className = "ability-modifier";
     modifier.textContent = values[ability.name]
-      ? formatModifier(abilityModifier(values[ability.name]))
+      ? formatModifier(abilityModifier(values[ability.name] + racialBonus))
       : "—";
     row.append(label, input, modifier);
     container.append(row);
@@ -451,9 +584,12 @@ function renderCheckList(container, entries, type) {
     row.className = "check-row";
     const proficiency = document.createElement("input");
     proficiency.type = "checkbox";
+    const racialProficiency = type === "skill" && hasRacialSkillProficiency(entry.name);
     proficiency.checked = type === "skill"
-      ? skillProficiencies[entry.name]
+      ? skillProficiencies[entry.name] || racialProficiency
       : saveProficiencies[entry.name];
+    proficiency.disabled = racialProficiency;
+    if (racialProficiency) proficiency.title = "Competencia otorgada por la raza";
     proficiency.setAttribute("aria-label", `Competente en ${entry.name}`);
     proficiency.addEventListener("change", () => {
       if (type === "skill") skillProficiencies[entry.name] = proficiency.checked;
@@ -707,6 +843,9 @@ function parseCharacterCode(code, { allowIncompleteRace = false } = {}) {
   if (!allowIncompleteRace && !isRaceSelectionValid(fields)) {
     throw new Error("El código debe incluir una subraza válida para elfo o enano.");
   }
+  if (!allowIncompleteRace && !hasDistinctRacialBonusTargets(fields)) {
+    throw new Error("El código debe asignar los aumentos raciales a características distintas.");
+  }
   delete fields.species;
   const image = value => {
     if (value === "") return "";
@@ -846,7 +985,7 @@ function renderSheetStats(container, entries, type) {
     label.textContent = name;
     const abilityName = type === "skill" ? entry.ability : name;
     const proficient = type === "skill"
-      ? skillProficiencies[name]
+      ? skillProficiencies[name] || hasRacialSkillProficiency(name)
       : saveProficiencies[name];
     const hasScore = values[abilityName] >= 1;
     const bonus = hasScore ? getRollBonus(abilityName, proficient) : null;
@@ -879,22 +1018,30 @@ function renderCharacterSheet(character) {
 
   const attributeContainer = document.querySelector("#sheet-attributes");
   attributeContainer.replaceChildren();
+  const racialBonuses = getRacialAbilityBonuses();
   for (const ability of abilities) {
     const stat = document.createElement("div");
     stat.className = "sheet-stat";
     const score = document.createElement("span");
-    score.textContent = `${ability.name} (${values[ability.name] || "—"})`;
+    const baseScore = values[ability.name];
+    const racialBonus = racialBonuses[ability.name];
+    const hasScore = baseScore >= 1;
+    const effectiveScore = hasScore ? baseScore + racialBonus : 0;
+    score.textContent = `${ability.name} (${hasScore ? effectiveScore : "—"}${
+      racialBonus
+        ? `; base ${hasScore ? baseScore : "—"} ${formatModifier(racialBonus)} racial`
+        : ""
+    })`;
     const modifier = document.createElement("button");
     modifier.className = "sheet-roll-bonus";
     modifier.type = "button";
-    const hasScore = values[ability.name] >= 1;
-    modifier.textContent = hasScore ? formatModifier(abilityModifier(values[ability.name])) : "—";
+    modifier.textContent = hasScore ? formatModifier(abilityModifier(effectiveScore)) : "—";
     modifier.disabled = !hasScore;
     if (hasScore) {
-      modifier.setAttribute("aria-label", `Tirar prueba de ${ability.name}: 1d20 ${formatModifier(abilityModifier(values[ability.name]))}`);
+      modifier.setAttribute("aria-label", `Tirar prueba de ${ability.name}: 1d20 ${formatModifier(abilityModifier(effectiveScore))}`);
       modifier.addEventListener("click", () => rollD20OverInterface(
         `Prueba de ${ability.name}`,
-        abilityModifier(values[ability.name])
+        abilityModifier(effectiveScore)
       ));
     }
     stat.append(score, modifier);
@@ -915,19 +1062,29 @@ function renderCharacterSheet(character) {
   const traitsContainer = document.querySelector("#sheet-racial-traits");
   traitsContainer.replaceChildren();
   if (subrace) {
+    const subraceModifiers = [...subrace.modifiers];
+    const subraceBonus = getRacialAbilityBonusEntries(raceFields)
+      .find(entry => entry.source === "subrace");
+    if (subraceBonus) {
+      subraceModifiers.unshift(`+${subraceBonus.amount} a ${subraceBonus.ability}`);
+    }
     appendRacialTraitGroup(
       traitsContainer,
       `Rasgos raciales ${subrace.name}`,
       subrace.traits,
-      subrace.modifiers
+      subraceModifiers
     );
   }
   if (race) {
+    const raceModifiers = [...race.modifiers];
+    const raceBonus = getRacialAbilityBonusEntries(raceFields)
+      .find(entry => entry.source === "race");
+    if (raceBonus) raceModifiers.unshift(`+${raceBonus.amount} a ${raceBonus.ability}`);
     appendRacialTraitGroup(
       traitsContainer,
       `Rasgos raciales ${race.name}`,
       race.traits,
-      race.modifiers
+      raceModifiers
     );
   }
   const customTraits = raceFields["racial-traits"]?.trim();
@@ -942,12 +1099,6 @@ function renderCharacterSheet(character) {
   if (!race && !customTraits) {
     traitsContainer.textContent = "Todavía no se han registrado rasgos.";
   }
-  const ruleNote = document.createElement("p");
-  ruleNote.className = "sheet-trait-note";
-  ruleNote.textContent =
-    "Los aumentos de característica se muestran como referencia y no se aplican automáticamente a las puntuaciones 1–12 de esta ficha.";
-  traitsContainer.append(ruleNote);
-
   const imageContainer = document.querySelector("#sheet-image");
   imageContainer.replaceChildren();
   const imageSource = character.largeImage || character.profileImage;
@@ -964,7 +1115,15 @@ function renderCharacterSheet(character) {
   storyContainer.replaceChildren();
   for (const group of fieldGroups) {
     for (const [field, label] of group.fields) {
-      if (["race", "subrace", "custom-race", "race-description", "racial-traits"].includes(field)) continue;
+      if ([
+        "race",
+        "subrace",
+        "racial-bonus-primary",
+        "racial-bonus-secondary",
+        "custom-race",
+        "race-description",
+        "racial-traits"
+      ].includes(field)) continue;
       const article = document.createElement("article");
       article.className = "sheet-story-card";
       const heading = document.createElement("h4");
@@ -1025,7 +1184,9 @@ function parseCustomTraitLines(text) {
 }
 
 function calculateArmorClass() {
-  const dexterityModifier = values.Destreza >= 1 ? abilityModifier(values.Destreza) : 0;
+  const dexterityModifier = values.Destreza >= 1
+    ? abilityModifier(getEffectiveAbilityScore("Destreza"))
+    : 0;
   const equippedProtection = inventoryItems.filter(item =>
     item.providesProtection && item.location === "equipped" && item.armorClass !== null
   );
@@ -1114,7 +1275,7 @@ function formatWeight(weight) {
 
 function updateInventorySummary(element) {
   const totalWeight = getInventoryWeight();
-  const capacity = (values.Fuerza || 0) * 15;
+  const capacity = values.Fuerza >= 1 ? getEffectiveAbilityScore("Fuerza") * 15 : 0;
   const overloaded = totalWeight > capacity;
   element.textContent = `Carga: ${formatWeight(totalWeight)} / ${formatWeight(capacity)} lbs (Fuerza × 15)${
     overloaded ? ` — Excedes el límite por ${formatWeight(totalWeight - capacity)} lbs.` : ""
@@ -1369,15 +1530,28 @@ function validateRaceFieldsInEditor() {
       input.value
     ])
   );
-  if (isRaceSelectionValid(fields)) return true;
-  if (fields.race === "custom") {
-    setStatus("Escribe el nombre de la raza personalizada.", "error");
-    document.querySelector("#field-custom-race").focus();
-  } else {
-    setStatus("Elige una subraza para continuar.", "error");
-    document.querySelector("#field-subrace").focus();
+  if (!isRaceSelectionValid(fields)) {
+    if (fields.race === "custom") {
+      setStatus("Escribe el nombre de la raza personalizada.", "error");
+      document.querySelector("#field-custom-race").focus();
+    } else {
+      setStatus("Elige una subraza para continuar.", "error");
+      document.querySelector("#field-subrace").focus();
+    }
+    return false;
   }
-  return false;
+  if (!hasValidRacialBonusTargets(fields)) {
+    setStatus(
+      "Con la opción de Tasha, asigna cada aumento racial a una característica distinta.",
+      "error"
+    );
+    const target = fields["racial-bonus-secondary"]
+      ? "#field-racial-bonus-secondary"
+      : "#field-racial-bonus-primary";
+    document.querySelector(target).focus();
+    return false;
+  }
+  return true;
 }
 
 function persistCurrentCharacter() {
