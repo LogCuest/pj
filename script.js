@@ -1,0 +1,1219 @@
+const abilities = [
+  { name: "Fuerza", code: "FUE" },
+  { name: "Destreza", code: "DES" },
+  { name: "Constitución", code: "CON" },
+  { name: "Inteligencia", code: "INT" },
+  { name: "Sabiduría", code: "SAB" },
+  { name: "Carisma", code: "CAR" }
+];
+const skills = [
+  { name: "Acrobacias", ability: "Destreza" },
+  { name: "Arcanismo", ability: "Inteligencia" },
+  { name: "Atletismo", ability: "Fuerza" },
+  { name: "Engaño", ability: "Carisma" },
+  { name: "Historia", ability: "Inteligencia" },
+  { name: "Interpretación", ability: "Carisma" },
+  { name: "Intimidación", ability: "Carisma" },
+  { name: "Investigación", ability: "Inteligencia" },
+  { name: "Juego de manos", ability: "Destreza" },
+  { name: "Medicina", ability: "Sabiduría" },
+  { name: "Naturaleza", ability: "Inteligencia" },
+  { name: "Percepción", ability: "Sabiduría" },
+  { name: "Perspicacia", ability: "Sabiduría" },
+  { name: "Persuasión", ability: "Carisma" },
+  { name: "Religión", ability: "Inteligencia" },
+  { name: "Sigilo", ability: "Destreza" },
+  { name: "Supervivencia", ability: "Sabiduría" },
+  { name: "Trato con animales", ability: "Sabiduría" }
+];
+const fieldGroups = [
+  { title: "1. Información personal", fields: [
+    ["nickname", "Apodo, si tiene uno"], ["age", "Edad"], ["species", "Especie o raza"],
+    ["pronouns", "Pronombres"], ["appearance", "¿Cómo es físicamente? ¿Tiene alguna marca o detalle distintivo?"],
+    ["clothing", "¿Cómo suele vestir?"]
+  ] },
+  { title: "2. Mi familia", fields: [
+    ["family", "¿Quiénes forman tu familia o viven contigo?"],
+    ["closest-relative", "¿Con quién tienes la relación más cercana? ¿Por qué?"],
+    ["family-conflict", "¿Hay algún problema o conflicto en tu familia?"],
+    ["winter-home", "¿Cómo ha afectado el invierno a tu hogar?"]
+  ] },
+  { title: "3. El oficio de mi familia", description: "Ejemplos: costura, carpintería, agricultura, cocina, herrería, pesca, cuidado de enfermos, alfarería o recolección de hierbas. Cazador y guardabosques no pueden elegirse como oficio inicial.", fields: [
+    ["family-trade", "¿A qué se dedica tu familia?"],
+    ["daily-work", "¿Cómo ayudas con ese oficio y qué tarea cotidiana se te da mejor?"],
+    ["teacher", "¿Quién te enseñó lo que sabes?"],
+    ["village-work", "¿Qué trabajo hace tu familia por el pueblo que casi nadie reconoce?"]
+  ] },
+  { title: "4. Alguien depende de mí", fields: [
+    ["dependent", "Nombre y relación contigo"],
+    ["dependent-needs", "¿Por qué depende de ti? ¿Qué podría pasarle este invierno?"]
+  ] },
+  { title: "5. Mi pequeña pertenencia", description: "Elige un objeto sencillo aprobado por el DM: una herramienta, una prenda, una carta o un recuerdo.", fields: [
+    ["belonging", "¿Qué objeto tienes y qué aspecto tiene?"],
+    ["belonging-origin", "¿De dónde lo sacaste y por qué es importante para ti?"]
+  ] },
+  { title: "6. Mi vida en la tribu", fields: [
+    ["favourite-place", "¿Cuál es tu lugar favorito de la Tribu Crow?"],
+    ["friend", "¿A quién aprecias fuera de tu familia? ¿Por qué?"],
+    ["rival", "¿Hay alguien del pueblo con quien tengas problemas? ¿Por qué?"],
+    ["resources", "¿Qué opinas de la manera en que se reparten los recursos?"],
+    ["loss", "¿Qué es lo que más te dolería perder?"]
+  ] },
+  { title: "Deseos y temores", fields: [
+    ["future", "¿Qué deseas para tu futuro?"], ["fear", "¿Qué es lo que más temes?"],
+    ["protect-family", "¿Qué estarías dispuesto a hacer para proteger a tu familia?"],
+    ["limit", "¿Hay algo que no harías, incluso en una situación desesperada?"],
+    ["leave-tribe", "¿Sueñas con abandonar la tribu o prefieres quedarte? ¿Por qué?"]
+  ] },
+  { title: "7. Mi historia", fields: [
+    ["story", "Escribe un párrafo corto sobre tu vida antes de la aventura."],
+    ["winter-promise", "Completa: Soy... y este invierno debo..."]
+  ] },
+  { title: "Datos de juego y equipo", description: "Completa estos datos con ayuda del DM. Tu personaje comienza en nivel 0 y sin clase.", fields: [
+    ["game-stats", "Puntos de golpe, clase de armadura, velocidad y otros datos"],
+    ["languages-tools", "Habilidades, herramientas, idiomas y rasgos autorizados"],
+    ["equipment", "Pertenencias y equipo inicial acordados con el DM"],
+    ["adventure-notes", "Personas, lugares, pistas, secretos, deudas, promesas y otras notas"]
+  ] }
+];
+
+const storageKey = "forja-personajes-v1";
+const themeStorageKey = "forja-tema-v1";
+const draftStorageKey = "forja-personajes-borrador-v1";
+const systemThemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+const values = Object.fromEntries(abilities.map(ability => [ability.name, 0]));
+const skillProficiencies = Object.fromEntries(skills.map(skill => [skill.name, false]));
+const saveProficiencies = Object.fromEntries(abilities.map(ability => [ability.name, false]));
+
+let currentCharacterId = null;
+let hasThemePreference = false;
+let draftCharacterId = null;
+let draftSaveTimer = null;
+let profileImage = "";
+let largeImage = "";
+
+const nameInput = document.querySelector("#character-name");
+const profilePreview = document.querySelector("#profile-preview");
+const largePreview = document.querySelector("#large-preview");
+const savedSelect = document.querySelector("#saved-characters");
+const characterCodeInput = document.querySelector("#character-code");
+const copyCharacterCodeButton = document.querySelector("#copy-character-code");
+const backupFileInput = document.querySelector("#backup-file");
+const draftStatus = document.querySelector("#draft-status");
+const statusMessage = document.querySelector("#status-message");
+const characterEditor = document.querySelector("#character-editor");
+const characterSheet = document.querySelector("#character-sheet");
+const diceDialog = document.querySelector("#dice-dialog");
+const diceStage = document.querySelector("#dice-stage");
+const diceTitle = document.querySelector("#dice-title");
+const diceTotal = document.querySelector("#dice-total");
+const diceClose = document.querySelector("#dice-close");
+const cropDialog = document.querySelector("#crop-dialog");
+const cropStage = document.querySelector("#crop-stage");
+const cropElement = document.querySelector("#crop-image");
+const cropZoom = document.querySelector("#crop-zoom");
+const cropZoomValue = document.querySelector("#crop-zoom-value");
+const deleteConfirmDialog = document.querySelector("#delete-confirm-dialog");
+const deleteConfirmTitle = document.querySelector("#delete-confirm-title");
+let pendingDeleteId = null;
+let cropSource = null;
+let cropBaseScale = 1;
+let cropOffsetX = 0;
+let cropOffsetY = 0;
+let dragPosition = null;
+let diceBox = null;
+
+function rollD20OverInterface(name, bonus, diceNotation = "1d20", onComplete = null) {
+  if (diceBox?.rolling) return;
+
+  diceTitle.textContent = name;
+  diceTotal.textContent = "El dado está rodando...";
+  diceClose.hidden = true;
+  diceDialog.showModal();
+
+  try {
+    if (!diceBox) diceBox = new DICE.dice_box(diceStage);
+    else diceBox.reinit(diceStage);
+    diceBox.setDice(diceNotation);
+    diceBox.start_throw(
+      () => null,
+      notation => {
+        const dieValues = notation.result;
+        const validResult = Array.isArray(dieValues) && dieValues.length > 0 &&
+          dieValues.every(value => Number.isInteger(value) && value >= 1 && value <= 20);
+        if (notation.error || !validResult) {
+          diceTotal.textContent = "No se pudo determinar el resultado del dado.";
+          setStatus("La tirada no terminó correctamente. Inténtalo de nuevo.", "error");
+        } else if (onComplete) {
+          onComplete(dieValues);
+        } else {
+          const dieValue = dieValues[0];
+          const outcome = `1d20 (${dieValue}) ${bonus < 0 ? "−" : "+"} ${Math.abs(bonus)} = ${dieValue + bonus}`;
+          diceTotal.textContent = outcome;
+        }
+        diceClose.hidden = false;
+        diceClose.focus();
+      }
+    );
+  } catch (error) {
+    diceDialog.close();
+    setStatus(`No se pudo iniciar el dado 3D: ${error.message}`, "error");
+  }
+}
+
+diceClose.addEventListener("click", () => diceDialog.close());
+diceDialog.addEventListener("cancel", event => {
+  if (diceClose.hidden) event.preventDefault();
+});
+window.addEventListener("resize", () => {
+  if (diceBox && diceDialog.open) diceBox.reinit(diceStage);
+});
+
+function abilityModifier(score) {
+  return Math.floor((score - 10) / 2);
+}
+
+function formatModifier(modifier) {
+  return modifier >= 0 ? `+${modifier}` : `${modifier}`;
+}
+
+function getProficiencyBonus() {
+  const bonus = Math.trunc(Number(document.querySelector("#proficiency-bonus").value) || 0);
+  return Math.max(0, Math.min(9, bonus));
+}
+
+function getRollBonus(abilityName, proficient) {
+  return abilityModifier(values[abilityName]) + (proficient ? getProficiencyBonus() : 0);
+}
+
+function renderFields() {
+  const container = document.querySelector("#character-fields");
+  container.replaceChildren();
+  for (const group of fieldGroups) {
+    const section = document.createElement("section");
+    section.className = "crow-field-group";
+    const heading = document.createElement("h3");
+    heading.textContent = group.title;
+    section.append(heading);
+    if (group.description) {
+      const description = document.createElement("p");
+      description.className = "field-description";
+      description.textContent = group.description;
+      section.append(description);
+    }
+    const grid = document.createElement("div");
+    grid.className = "crow-field-grid";
+    for (const [id, labelText] of group.fields) {
+      const field = document.createElement("label");
+      field.className = "story-field";
+      field.htmlFor = `field-${id}`;
+      const label = document.createElement("span");
+      label.className = "field-label";
+      label.textContent = labelText;
+      const input = document.createElement("textarea");
+      input.id = `field-${id}`;
+      input.dataset.characterField = id;
+      input.rows = 2;
+      field.append(label, input);
+      grid.append(field);
+    }
+    section.append(grid);
+    container.append(section);
+  }
+}
+
+function renderAttributes() {
+  const container = document.querySelector("#attributes-grid");
+  container.replaceChildren();
+  for (const ability of abilities) {
+    const row = document.createElement("div");
+    row.className = "ability-row";
+    const label = document.createElement("label");
+    label.htmlFor = `ability-${ability.code}`;
+    label.textContent = ability.name;
+    const input = document.createElement("input");
+    input.id = `ability-${ability.code}`;
+    input.type = "number";
+    input.min = "1";
+    input.max = "12";
+    input.step = "1";
+    input.value = values[ability.name] || "";
+    input.setAttribute("aria-label", `Puntuación de ${ability.name}`);
+    input.addEventListener("input", () => {
+      const score = Number(input.value);
+      if (Number.isInteger(score) && score >= 1 && score <= 12) {
+        values[ability.name] = score;
+        const modifier = row.querySelector(".ability-modifier");
+        modifier.textContent = formatModifier(abilityModifier(score));
+        renderChecks();
+      }
+    });
+    input.addEventListener("change", () => {
+      if (values[ability.name] < 1) input.value = "";
+      else if (Number(input.value) !== values[ability.name]) input.value = values[ability.name];
+    });
+    const modifier = document.createElement("span");
+    modifier.className = "ability-modifier";
+    modifier.textContent = values[ability.name]
+      ? formatModifier(abilityModifier(values[ability.name]))
+      : "—";
+    row.append(label, input, modifier);
+    container.append(row);
+  }
+}
+
+function renderCheckList(container, entries, type) {
+  container.replaceChildren();
+  for (const entry of entries) {
+    const row = document.createElement("div");
+    row.className = "check-row";
+    const proficiency = document.createElement("input");
+    proficiency.type = "checkbox";
+    proficiency.checked = type === "skill"
+      ? skillProficiencies[entry.name]
+      : saveProficiencies[entry.name];
+    proficiency.setAttribute("aria-label", `Competente en ${entry.name}`);
+    proficiency.addEventListener("change", () => {
+      if (type === "skill") skillProficiencies[entry.name] = proficiency.checked;
+      else saveProficiencies[entry.name] = proficiency.checked;
+      renderChecks();
+    });
+    const label = document.createElement("span");
+    label.className = "check-name";
+    label.textContent = entry.name;
+    const abilityName = type === "skill" ? entry.ability : entry.name;
+    const ability = document.createElement("span");
+    ability.className = "check-ability";
+    ability.textContent = type === "skill"
+      ? abilities.find(item => item.name === abilityName).code
+      : entry.code;
+    const hasScore = values[abilityName] >= 1;
+    const bonus = hasScore ? getRollBonus(abilityName, proficiency.checked) : null;
+    const roll = document.createElement("button");
+    roll.className = "check-roll";
+    roll.type = "button";
+    roll.textContent = bonus === null ? "—" : formatModifier(bonus);
+    roll.disabled = bonus === null;
+    if (bonus !== null) {
+      roll.setAttribute("aria-label", `Tirar ${entry.name}: 1d20 ${formatModifier(bonus)}`);
+      roll.addEventListener("click", () => rollD20OverInterface(`Tirada de ${entry.name}`, bonus));
+    }
+    row.append(proficiency, label, ability, roll);
+    container.append(row);
+  }
+}
+
+function renderChecks() {
+  renderCheckList(document.querySelector("#skills-list"), skills, "skill");
+  renderCheckList(document.querySelector("#saves-list"), abilities, "save");
+}
+
+function rollAttributes() {
+  rollD20OverInterface("Tirada de 6d12", 0, "6d12", dieValues => {
+    if (dieValues.length !== abilities.length || dieValues.some(value => value > 12)) {
+      diceTotal.textContent = "No se pudieron determinar los seis resultados.";
+      setStatus("La tirada de características no terminó correctamente. Inténtalo de nuevo.", "error");
+      return;
+    }
+    abilities.forEach((ability, index) => {
+      values[ability.name] = dieValues[index];
+    });
+    renderAttributes();
+    renderChecks();
+    scheduleDraftSave();
+    diceTotal.textContent = `${dieValues.join(", ")} — asignados en orden; puedes cambiar cada puntuación`;
+  });
+}
+
+function setStatus(message, type = "") {
+  statusMessage.textContent = message;
+  statusMessage.className = `status${type ? ` ${type}` : ""}`;
+}
+
+function setTheme(theme, persist = true) {
+  const isDark = theme === "dark";
+  document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  const toggle = document.querySelector("#theme-toggle");
+  toggle.textContent = isDark ? "Modo claro" : "Modo oscuro";
+  toggle.setAttribute("aria-pressed", String(isDark));
+  document.querySelector('meta[name="theme-color"]').content = isDark ? "#22231f" : "#eeeae1";
+  if (persist) localStorage.setItem(themeStorageKey, isDark ? "dark" : "light");
+}
+
+function updateCharacterCode(character) {
+  characterCodeInput.value = character ? createCharacterCode(character) : "";
+  copyCharacterCodeButton.disabled = !character;
+}
+
+function encodeBase64Url(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function decodeBase64Url(encoded) {
+  const base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
+  const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+function createCharacterCode(character) {
+  return `CROW1.${encodeURIComponent(character.id)}.${encodeBase64Url(JSON.stringify({
+    version: 1,
+    character
+  }))}`;
+}
+
+function parseCharacterCode(code) {
+  const parts = code.trim().split(".");
+  if (parts.length !== 3 || parts[0] !== "CROW1") {
+    throw new Error("El código no tiene un formato reconocido.");
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(decodeBase64Url(parts[2]));
+  } catch {
+    throw new Error("El código está incompleto o dañado.");
+  }
+
+  const character = payload?.character;
+  let codeId;
+  try {
+    codeId = decodeURIComponent(parts[1]);
+  } catch {
+    throw new Error("El ID del código no es válido.");
+  }
+  if (
+    payload?.version !== 1 ||
+    !character ||
+    typeof character.id !== "string" ||
+    !character.id ||
+    character.id !== codeId ||
+    typeof character.name !== "string" ||
+    !character.fields ||
+    typeof character.fields !== "object" ||
+    !character.abilityScores ||
+    typeof character.abilityScores !== "object"
+  ) {
+    throw new Error("El código no contiene una ficha válida.");
+  }
+
+  const allowedFields = new Set(fieldGroups.flatMap(group => group.fields.map(([field]) => field)));
+  const fields = Object.fromEntries(
+    Object.entries(character.fields)
+      .filter(([field, value]) => allowedFields.has(field) && typeof value === "string")
+  );
+  const image = value => {
+    if (value === "") return "";
+    if (typeof value !== "string" || !/^data:image\/(?:jpeg|png|webp);base64,/i.test(value)) {
+      throw new Error("La ficha contiene una imagen no válida.");
+    }
+    return value;
+  };
+  const imported = {
+    id: character.id,
+    name: character.name,
+    profileImage: image(character.profileImage || ""),
+    largeImage: image(character.largeImage || ""),
+    fields,
+    abilityScores: Object.fromEntries(abilities.map(({ name }) => {
+      const score = character.abilityScores[name];
+      return [name, Number.isInteger(score) && score >= 1 && score <= 12 ? score : 0];
+    })),
+    skillProficiencies: Object.fromEntries(skills.map(({ name }) => [
+      name,
+      Boolean(character.skillProficiencies?.[name])
+    ])),
+    saveProficiencies: Object.fromEntries(abilities.map(({ name }) => [
+      name,
+      Boolean(character.saveProficiencies?.[name])
+    ])),
+    proficiencyBonus: Math.max(0, Math.min(9, Number(character.proficiencyBonus) || 0)),
+    updatedAt: typeof character.updatedAt === "string" ? character.updatedAt : new Date().toISOString()
+  };
+  return imported;
+}
+
+function parseBackupCharacters(contents) {
+  let backup;
+  try {
+    backup = JSON.parse(contents);
+  } catch {
+    throw new Error("El archivo no contiene un JSON válido.");
+  }
+  if (
+    backup?.format !== "forja-personajes" ||
+    backup.version !== 1 ||
+    !Array.isArray(backup.characters)
+  ) {
+    throw new Error("El archivo no es una copia de seguridad compatible.");
+  }
+
+  const ids = new Set();
+  return backup.characters.map(character => {
+    if (!character || typeof character !== "object") {
+      throw new Error("La copia contiene un personaje no válido.");
+    }
+    const normalized = parseCharacterCode(createCharacterCode(character));
+    if (ids.has(normalized.id)) {
+      throw new Error(`La copia repite el ID "${normalized.id}".`);
+    }
+    ids.add(normalized.id);
+    return normalized;
+  });
+}
+
+function getCharacters() {
+  try {
+    const stored = localStorage.getItem(storageKey);
+    if (!stored) return [];
+
+    const characters = JSON.parse(stored);
+    if (!Array.isArray(characters)) {
+      throw new Error("El archivo de personajes guardado no tiene un formato válido.");
+    }
+    return characters;
+  } catch (error) {
+    if (error?.name === "SecurityError") {
+      throw new Error("El navegador bloqueó el almacenamiento local. Permite los datos del sitio e inténtalo de nuevo.");
+    }
+    if (error instanceof SyntaxError) {
+      throw new Error("Los personajes guardados están dañados o tienen un formato no válido.");
+    }
+    throw error;
+  }
+}
+
+function saveCharacters(characters) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(characters));
+  } catch (error) {
+    if (error?.name === "QuotaExceededError" || error?.code === 22 || error?.code === 1014) {
+      throw new Error("El navegador no tiene suficiente espacio de almacenamiento. Prueba con imágenes más pequeñas.");
+    }
+    if (error?.name === "SecurityError") {
+      throw new Error("El navegador bloqueó el almacenamiento local. Permite los datos del sitio e inténtalo de nuevo.");
+    }
+    throw new Error("El navegador no pudo guardar los datos. Comprueba la configuración de almacenamiento del sitio.");
+  }
+}
+
+function refreshSavedCharacters(selectedId = currentCharacterId) {
+  const characters = getCharacters();
+  savedSelect.replaceChildren(new Option("Selecciona un personaje guardado", ""));
+  for (const character of characters) {
+    savedSelect.add(new Option(character.name || "Personaje sin nombre", character.id));
+  }
+  savedSelect.value = characters.some(character => character.id === selectedId) ? selectedId : "";
+  document.querySelector("#load-character").disabled = !savedSelect.value;
+  document.querySelector("#delete-character").disabled = !savedSelect.value;
+}
+
+function setViewMode(viewing) {
+  characterSheet.hidden = !viewing;
+  characterEditor.hidden = viewing;
+  document.querySelector("#save-character").hidden = viewing;
+}
+
+function renderSheetStats(container, entries, type) {
+  container.replaceChildren();
+  for (const entry of entries) {
+    const name = entry.name;
+    const stat = document.createElement("div");
+    stat.className = "sheet-stat";
+    const label = document.createElement("span");
+    label.textContent = name;
+    const abilityName = type === "skill" ? entry.ability : name;
+    const proficient = type === "skill"
+      ? skillProficiencies[name]
+      : saveProficiencies[name];
+    const bonus = getRollBonus(abilityName, proficient);
+    const rollButton = document.createElement("button");
+    rollButton.className = "sheet-roll-bonus";
+    rollButton.type = "button";
+    rollButton.textContent = formatModifier(bonus);
+    rollButton.setAttribute("aria-label", `Tirar ${name}: 1d20 ${formatModifier(bonus)}`);
+    rollButton.addEventListener("click", () => rollD20OverInterface(`Tirada de ${name}`, bonus));
+    stat.append(label, rollButton);
+    container.append(stat);
+  }
+}
+
+function renderCharacterSheet(character) {
+  document.querySelector("#sheet-name").textContent = character.name || "Personaje sin nombre";
+  const profileContainer = document.querySelector("#sheet-profile-image");
+  profileContainer.replaceChildren();
+  if (character.profileImage) {
+    const profile = document.createElement("img");
+    profile.src = character.profileImage;
+    profile.alt = `Foto de perfil de ${character.name || "personaje"}`;
+    profileContainer.append(profile);
+  } else {
+    profileContainer.textContent = "Sin foto de perfil";
+  }
+
+  const attributeContainer = document.querySelector("#sheet-attributes");
+  attributeContainer.replaceChildren();
+  for (const ability of abilities) {
+    const stat = document.createElement("div");
+    stat.className = "sheet-stat";
+    const score = document.createElement("span");
+    score.textContent = `${ability.name} (${values[ability.name] || "—"})`;
+    const modifier = document.createElement("button");
+    modifier.className = "sheet-roll-bonus";
+    modifier.type = "button";
+    const hasScore = values[ability.name] >= 1;
+    modifier.textContent = hasScore ? formatModifier(abilityModifier(values[ability.name])) : "—";
+    modifier.disabled = !hasScore;
+    if (hasScore) {
+      modifier.setAttribute("aria-label", `Tirar prueba de ${ability.name}: 1d20 ${formatModifier(abilityModifier(values[ability.name]))}`);
+      modifier.addEventListener("click", () => rollD20OverInterface(
+        `Prueba de ${ability.name}`,
+        abilityModifier(values[ability.name])
+      ));
+    }
+    stat.append(score, modifier);
+    attributeContainer.append(stat);
+  }
+  renderSheetStats(document.querySelector("#sheet-skills"), skills, "skill");
+  renderSheetStats(document.querySelector("#sheet-saves"), abilities, "save");
+
+  const imageContainer = document.querySelector("#sheet-image");
+  imageContainer.replaceChildren();
+  const imageSource = character.largeImage || character.profileImage;
+  if (imageSource) {
+    const image = document.createElement("img");
+    image.src = imageSource;
+    image.alt = `Imagen de ${character.name || "personaje"}`;
+    imageContainer.append(image);
+  } else {
+    imageContainer.textContent = "Este personaje aún no tiene una imagen.";
+  }
+
+  const storyContainer = document.querySelector("#sheet-story");
+  storyContainer.replaceChildren();
+  for (const group of fieldGroups) {
+    for (const [field, label] of group.fields) {
+      const article = document.createElement("article");
+      article.className = "sheet-story-card";
+      const heading = document.createElement("h4");
+      heading.textContent = label;
+      const text = document.createElement("p");
+      text.textContent = character.fields?.[field] || "Sin completar.";
+      article.append(heading, text);
+      storyContainer.append(article);
+    }
+  }
+}
+
+function renderImage(container, data, placeholder, altText) {
+  container.replaceChildren();
+  if (!data) {
+    container.textContent = placeholder;
+    return;
+  }
+  const image = document.createElement("img");
+  image.src = data;
+  image.alt = altText;
+  container.append(image);
+}
+
+function setImages() {
+  renderImage(profilePreview, profileImage, "Sin foto", "Foto de perfil del personaje");
+  renderImage(largePreview, largeImage, "Aún no hay una imagen grande", "Imagen grande del personaje");
+}
+
+function characterData(id = currentCharacterId || draftCharacterId || crypto.randomUUID()) {
+  const fields = Object.fromEntries(
+    [...document.querySelectorAll("[data-character-field]")].map(input => [
+      input.dataset.characterField,
+      input.value
+    ])
+  );
+  return {
+    id,
+    name: nameInput.value.trim(),
+    profileImage,
+    largeImage,
+    fields,
+    abilityScores: { ...values },
+    skillProficiencies: { ...skillProficiencies },
+    saveProficiencies: { ...saveProficiencies },
+    proficiencyBonus: getProficiencyBonus(),
+    updatedAt: new Date().toISOString()
+  };
+}
+
+function loadCharacter(character, preserveDraft = false) {
+  const draftError = preserveDraft ? "" : clearDraft();
+  nameInput.value = character.name || "";
+  for (const input of document.querySelectorAll("[data-character-field]")) {
+    input.value = character.fields?.[input.dataset.characterField] || "";
+  }
+  for (const ability of abilities) {
+    const score = character.abilityScores?.[ability.name];
+    values[ability.name] = Number.isInteger(score) && score >= 1 && score <= 12 ? score : 0;
+    saveProficiencies[ability.name] = Boolean(character.saveProficiencies?.[ability.name]);
+  }
+  for (const skill of skills) {
+    skillProficiencies[skill.name] = Boolean(character.skillProficiencies?.[skill.name]);
+  }
+  document.querySelector("#proficiency-bonus").value = Math.max(
+    0,
+    Math.min(9, Number(character.proficiencyBonus) || 0)
+  );
+  renderAttributes();
+  renderChecks();
+  profileImage = character.profileImage || "";
+  largeImage = character.largeImage || "";
+  setImages();
+  currentCharacterId = character.id;
+  updateCharacterCode(character);
+  refreshSavedCharacters(currentCharacterId);
+  renderCharacterSheet(character);
+  setViewMode(true);
+  setStatus(draftError
+    ? `Se cargó "${character.name || "Personaje sin nombre"}", pero ${draftError}`
+    : `Se cargó "${character.name || "Personaje sin nombre"}". Puedes editarlo y guardar los cambios.`,
+    draftError ? "error" : ""
+  );
+  return draftError;
+}
+
+function resetForm() {
+  const draftError = clearDraft();
+  currentCharacterId = null;
+  updateCharacterCode(null);
+  setViewMode(false);
+  nameInput.value = "";
+  for (const input of document.querySelectorAll("[data-character-field]")) {
+    input.value = "";
+  }
+  for (const ability of abilities) {
+    values[ability.name] = 0;
+    saveProficiencies[ability.name] = false;
+  }
+  for (const skill of skills) {
+    skillProficiencies[skill.name] = false;
+  }
+  document.querySelector("#proficiency-bonus").value = "0";
+  renderAttributes();
+  renderChecks();
+  profileImage = "";
+  largeImage = "";
+  document.querySelector("#profile-file").value = "";
+  document.querySelector("#large-file").value = "";
+  setImages();
+  refreshSavedCharacters("");
+  return draftError;
+}
+
+function clearDraft() {
+  window.clearTimeout(draftSaveTimer);
+  draftSaveTimer = null;
+  draftCharacterId = null;
+  try {
+    localStorage.removeItem(draftStorageKey);
+    draftStatus.textContent = "";
+    return "";
+  } catch (error) {
+    return `no se pudo borrar el borrador automático: ${error.message}`;
+  }
+}
+
+function scheduleDraftSave() {
+  if (characterEditor.hidden) return;
+  window.clearTimeout(draftSaveTimer);
+  draftStatus.textContent = "Guardando borrador…";
+  draftSaveTimer = window.setTimeout(() => {
+    try {
+      const draft = characterData();
+      localStorage.setItem(draftStorageKey, JSON.stringify(draft));
+      draftCharacterId = draft.id;
+      draftStatus.textContent = "Borrador guardado automáticamente.";
+    } catch (error) {
+      setStatus(`No se pudo guardar el borrador automático: ${error.message}`, "error");
+      draftStatus.textContent = "";
+    }
+  }, 600);
+}
+
+function restoreDraft() {
+  try {
+    const stored = localStorage.getItem(draftStorageKey);
+    if (!stored) return;
+    const draft = parseCharacterCode(createCharacterCode(JSON.parse(stored)));
+    loadCharacter(draft, true);
+    draftCharacterId = draft.id;
+    setViewMode(false);
+    draftStatus.textContent = "Borrador recuperado automáticamente.";
+    setStatus("Se recuperó tu borrador automático. Guárdalo para añadirlo o actualizarlo en tus personajes.");
+  } catch (error) {
+    setStatus(`No se pudo recuperar el borrador automático: ${error.message}`, "error");
+  }
+}
+
+characterEditor.addEventListener("input", scheduleDraftSave);
+characterEditor.addEventListener("change", scheduleDraftSave);
+
+document.querySelector("#theme-toggle").addEventListener("click", () => {
+  const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  hasThemePreference = true;
+  try {
+    setTheme(nextTheme);
+  } catch (error) {
+    setTheme(nextTheme, false);
+    setStatus(`El tema cambió, pero no se pudo guardar la preferencia: ${error.message}`, "error");
+  }
+});
+
+const handleSystemThemeChange = event => {
+  if (!hasThemePreference) setTheme(event.matches ? "dark" : "light", false);
+};
+if (typeof systemThemeQuery.addEventListener === "function") {
+  systemThemeQuery.addEventListener("change", handleSystemThemeChange);
+} else {
+  systemThemeQuery.addListener(handleSystemThemeChange);
+}
+
+document.querySelector("#copy-character-code").addEventListener("click", async () => {
+  if (!characterCodeInput.value) return;
+  try {
+    await navigator.clipboard.writeText(characterCodeInput.value);
+    setStatus("Código copiado. Pégalo en otro equipo para importar la ficha y sus imágenes.", "success");
+  } catch (error) {
+    setStatus(`No se pudo copiar automáticamente. Selecciona el código y cópialo manualmente. ${error.message}`, "error");
+  }
+});
+
+document.querySelector("#import-character-code").addEventListener("click", () => {
+  try {
+    const character = parseCharacterCode(characterCodeInput.value);
+    const characters = getCharacters();
+    const existingIndex = characters.findIndex(item => item.id === character.id);
+    if (existingIndex === -1) characters.push(character);
+    else characters[existingIndex] = character;
+    saveCharacters(characters);
+    const draftError = loadCharacter(character);
+    setStatus(
+      draftError
+        ? `Se importó "${character.name || "Personaje sin nombre"}", pero ${draftError}`
+        : `Se importó "${character.name || "Personaje sin nombre"}" (ID: ${character.id}) con su configuración e imágenes.`,
+      draftError ? "error" : "success"
+    );
+  } catch (error) {
+    setStatus(`No se pudo importar el personaje: ${error.message}`, "error");
+  }
+});
+
+document.querySelector("#export-backup").addEventListener("click", () => {
+  try {
+    const backup = {
+      format: "forja-personajes",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      characters: getCharacters()
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `tribu-crow-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus(`Se descargó una copia de seguridad con ${backup.characters.length} personaje(s).`, "success");
+  } catch (error) {
+    setStatus(`No se pudo crear la copia de seguridad: ${error.message}`, "error");
+  }
+});
+
+document.querySelector("#import-backup").addEventListener("click", () => backupFileInput.click());
+backupFileInput.addEventListener("change", async event => {
+  const [file] = event.currentTarget.files;
+  if (!file) return;
+  try {
+    const imported = parseBackupCharacters(await file.text());
+    const characters = getCharacters();
+    const merged = new Map(characters.map(character => [character.id, character]));
+    let added = 0;
+    let updated = 0;
+    for (const character of imported) {
+      if (merged.has(character.id)) updated += 1;
+      else added += 1;
+      merged.set(character.id, character);
+    }
+    saveCharacters([...merged.values()]);
+    refreshSavedCharacters(currentCharacterId);
+    setStatus(
+      `Copia restaurada: ${added} personaje(s) añadido(s) y ${updated} actualizado(s). Los demás se conservaron.`,
+      "success"
+    );
+  } catch (error) {
+    setStatus(`No se pudo restaurar la copia: ${error.message}`, "error");
+  } finally {
+    backupFileInput.value = "";
+  }
+});
+
+document.querySelector("#print-sheet").addEventListener("click", () => window.print());
+
+function compressImage(file, maxDimension) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error("El archivo seleccionado no es una imagen válida."));
+      image.onload = () => {
+        const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext("2d");
+        if (!context) {
+          reject(new Error("No se pudo procesar la imagen en este navegador."));
+          return;
+        }
+        context.fillStyle = "#1b211b";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleImageUpload(input, maxDimension, setImage) {
+  const [file] = input.files;
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    setStatus("Elige un archivo de imagen válido.", "error");
+    input.value = "";
+    return;
+  }
+  try {
+    const image = await compressImage(file, maxDimension);
+    setImage(image);
+    setImages();
+    scheduleDraftSave();
+    setStatus("Imagen añadida. Guarda el personaje para conservarla.");
+  } catch (error) {
+    setStatus(error.message, "error");
+  }
+}
+
+document.querySelector("#profile-file").addEventListener("change", event =>
+  openProfileCrop(event.currentTarget)
+);
+document.querySelector("#large-file").addEventListener("change", event =>
+  handleImageUpload(event.currentTarget, 1400, image => { largeImage = image; })
+);
+
+function loadImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("No se pudo abrir la imagen seleccionada."));
+    };
+    image.src = objectUrl;
+  });
+}
+
+async function openProfileCrop(input) {
+  const [file] = input.files;
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    setStatus("Elige un archivo de imagen válido.", "error");
+    input.value = "";
+    return;
+  }
+
+  try {
+    cropSource = await loadImageFile(file);
+    cropElement.src = cropSource.src;
+    cropOffsetX = 0;
+    cropOffsetY = 0;
+    cropZoom.value = "1";
+    cropDialog.showModal();
+    renderCropPreview();
+    cropZoom.focus();
+  } catch (error) {
+    setStatus(error.message, "error");
+    input.value = "";
+  }
+}
+
+function renderCropPreview() {
+  if (!cropSource || !cropDialog.open) return;
+  const stageWidth = cropStage.clientWidth;
+  const stageHeight = cropStage.clientHeight;
+  cropBaseScale = Math.max(
+    stageWidth / cropSource.naturalWidth,
+    stageHeight / cropSource.naturalHeight
+  );
+  const zoom = Number(cropZoom.value);
+  const imageWidth = cropSource.naturalWidth * cropBaseScale * zoom;
+  const imageHeight = cropSource.naturalHeight * cropBaseScale * zoom;
+  cropOffsetX = Math.max(
+    (stageWidth - imageWidth) / 2,
+    Math.min((imageWidth - stageWidth) / 2, cropOffsetX)
+  );
+  cropOffsetY = Math.max(
+    (stageHeight - imageHeight) / 2,
+    Math.min((imageHeight - stageHeight) / 2, cropOffsetY)
+  );
+  cropElement.style.width = `${imageWidth}px`;
+  cropElement.style.height = `${imageHeight}px`;
+  cropElement.style.left = `${(stageWidth - imageWidth) / 2 + cropOffsetX}px`;
+  cropElement.style.top = `${(stageHeight - imageHeight) / 2 + cropOffsetY}px`;
+  cropZoomValue.value = `${Math.round(zoom * 100)}%`;
+}
+
+function cleanupCrop() {
+  if (cropSource?.src.startsWith("blob:")) URL.revokeObjectURL(cropSource.src);
+  cropElement.removeAttribute("src");
+  document.querySelector("#profile-file").value = "";
+  cropSource = null;
+  dragPosition = null;
+}
+
+async function applyProfileCrop() {
+  if (!cropSource) return;
+  try {
+    const stageWidth = cropStage.clientWidth;
+    const stageHeight = cropStage.clientHeight;
+    const zoom = Number(cropZoom.value);
+    const scale = cropBaseScale * zoom;
+    const left = (stageWidth - cropSource.naturalWidth * scale) / 2 + cropOffsetX;
+    const top = (stageHeight - cropSource.naturalHeight * scale) / 2 + cropOffsetY;
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 512;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("No se pudo preparar el recorte en este navegador.");
+
+    context.drawImage(
+      cropSource,
+      -left / scale,
+      -top / scale,
+      stageWidth / scale,
+      stageHeight / scale,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+    profileImage = canvas.toDataURL("image/jpeg", 0.88);
+    setImages();
+    scheduleDraftSave();
+    cropDialog.close("apply");
+    cleanupCrop();
+    setStatus("Foto de perfil recortada. Guarda el personaje para conservarla.");
+  } catch (error) {
+    setStatus(error.message, "error");
+  }
+}
+
+cropZoom.addEventListener("input", renderCropPreview);
+cropStage.addEventListener("pointerdown", event => {
+  if (!cropSource) return;
+  cropStage.setPointerCapture(event.pointerId);
+  dragPosition = { x: event.clientX, y: event.clientY };
+});
+cropStage.addEventListener("pointermove", event => {
+  if (!dragPosition) return;
+  cropOffsetX += event.clientX - dragPosition.x;
+  cropOffsetY += event.clientY - dragPosition.y;
+  dragPosition = { x: event.clientX, y: event.clientY };
+  renderCropPreview();
+});
+cropStage.addEventListener("pointerup", () => { dragPosition = null; });
+cropStage.addEventListener("pointercancel", () => { dragPosition = null; });
+document.querySelector("#apply-crop").addEventListener("click", applyProfileCrop);
+cropDialog.querySelectorAll('[value="cancel"]').forEach(button =>
+  button.addEventListener("click", cleanupCrop)
+);
+cropDialog.addEventListener("cancel", cleanupCrop);
+cropDialog.addEventListener("close", cleanupCrop);
+window.addEventListener("resize", renderCropPreview);
+
+document.querySelector("#save-character").addEventListener("click", () => {
+  const name = nameInput.value.trim();
+  if (!name) {
+    setStatus("Escribe un nombre antes de guardar el personaje.", "error");
+    nameInput.focus();
+    return;
+  }
+
+  try {
+    const characters = getCharacters();
+    const character = characterData();
+    const existingIndex = characters.findIndex(item => item.id === character.id);
+    if (existingIndex === -1) characters.push(character);
+    else characters[existingIndex] = character;
+    saveCharacters(characters);
+    const draftError = clearDraft();
+    currentCharacterId = character.id;
+    updateCharacterCode(character);
+    refreshSavedCharacters(currentCharacterId);
+    renderCharacterSheet(character);
+    setViewMode(true);
+    setStatus(
+      draftError
+        ? `"${name}" se guardó, pero ${draftError}`
+        : `"${name}" se guardó correctamente. ID: ${character.id}. Ya puedes copiar el código para compartirlo.`,
+      draftError ? "error" : "success"
+    );
+  } catch (error) {
+    setStatus(`No se pudo guardar el personaje: ${error.message}`, "error");
+  }
+});
+
+document.querySelector("#new-character").addEventListener("click", () => {
+  const draftError = resetForm();
+  setStatus(draftError ? `Ficha nueva lista, pero ${draftError}` : "Ficha nueva lista.", draftError ? "error" : "");
+});
+
+document.querySelector("#edit-character").addEventListener("click", () => {
+  setViewMode(false);
+  updateCharacterCode(null);
+  setStatus("Editando la ficha. Guarda los cambios para actualizarla.");
+});
+
+document.querySelector("#load-character").addEventListener("click", () => {
+  if (!savedSelect.value) {
+    setStatus("Selecciona un personaje para cargarlo.", "error");
+    return;
+  }
+  try {
+    const character = getCharacters().find(item => item.id === savedSelect.value);
+    if (!character) {
+      refreshSavedCharacters("");
+      setStatus("No se encontró ese personaje guardado. Actualicé la lista.", "error");
+      return;
+    }
+    loadCharacter(character);
+  } catch (error) {
+    setStatus(`No se pudo cargar el personaje: ${error.message}`, "error");
+  }
+});
+
+savedSelect.addEventListener("change", () => {
+  document.querySelector("#load-character").disabled = !savedSelect.value;
+  document.querySelector("#delete-character").disabled = !savedSelect.value;
+  if (!savedSelect.value) {
+    updateCharacterCode(null);
+    return;
+  }
+  try {
+    const character = getCharacters().find(item => item.id === savedSelect.value);
+    updateCharacterCode(character || null);
+  } catch (error) {
+    updateCharacterCode(null);
+    setStatus(`No se pudo preparar el código del personaje: ${error.message}`, "error");
+  }
+});
+
+document.querySelector("#delete-character").addEventListener("click", () => {
+  if (!savedSelect.value) return;
+  try {
+    const character = getCharacters().find(item => item.id === savedSelect.value);
+    if (!character) {
+      refreshSavedCharacters("");
+      setStatus("No se encontró ese personaje guardado. Actualicé la lista.", "error");
+      return;
+    }
+    pendingDeleteId = character.id;
+    deleteConfirmTitle.textContent = `¿Quieres deshacerte de «${character.name || "Personaje sin nombre"}»? ¿Estás seguro?`;
+    deleteConfirmDialog.showModal();
+    document.querySelector("#cancel-delete").focus();
+  } catch (error) {
+    setStatus(`No se pudo preparar la eliminación: ${error.message}`, "error");
+  }
+});
+
+document.querySelector("#cancel-delete").addEventListener("click", () => {
+  deleteConfirmDialog.close();
+});
+
+deleteConfirmDialog.addEventListener("close", () => {
+  pendingDeleteId = null;
+});
+
+document.querySelector("#confirm-delete").addEventListener("click", () => {
+  if (!pendingDeleteId) return;
+  const characterId = pendingDeleteId;
+  try {
+    const characters = getCharacters();
+    const character = characters.find(item => item.id === characterId);
+    if (!character) {
+      refreshSavedCharacters("");
+      deleteConfirmDialog.close();
+      setStatus("No se encontró ese personaje guardado. Actualicé la lista.", "error");
+      return;
+    }
+    const remaining = characters.filter(item => item.id !== characterId);
+    saveCharacters(remaining);
+    const draftError = character?.id === currentCharacterId ? resetForm() : "";
+    refreshSavedCharacters("");
+    deleteConfirmDialog.close();
+    setStatus(
+      draftError
+        ? `"${character.name || "Personaje"}" se eliminó, pero ${draftError}`
+        : `"${character.name || "Personaje"}" se eliminó de este navegador.`,
+      draftError ? "error" : "success"
+    );
+  } catch (error) {
+    deleteConfirmDialog.close();
+    setStatus(`No se pudo eliminar el personaje: ${error.message}`, "error");
+  }
+});
+
+document.querySelector("#reset-values").addEventListener("click", () => {
+  for (const ability of abilities) {
+    values[ability.name] = 0;
+    saveProficiencies[ability.name] = false;
+  }
+  for (const skill of skills) skillProficiencies[skill.name] = false;
+  document.querySelector("#proficiency-bonus").value = "0";
+  renderAttributes();
+  renderChecks();
+  scheduleDraftSave();
+  setStatus("Se reiniciaron las características y competencias. Guarda para conservar los cambios.");
+});
+
+document.querySelector("#roll-attributes").addEventListener("click", rollAttributes);
+document.querySelector("#proficiency-bonus").addEventListener("input", renderChecks);
+
+renderFields();
+renderAttributes();
+renderChecks();
+
+try {
+  refreshSavedCharacters("");
+} catch (error) {
+  setStatus(`No se pudo leer la lista de personajes: ${error.message}`, "error");
+}
+try {
+  const savedTheme = localStorage.getItem(themeStorageKey);
+  hasThemePreference = savedTheme === "dark" || savedTheme === "light";
+  const initialTheme = hasThemePreference ? savedTheme : systemThemeQuery.matches ? "dark" : "light";
+  setTheme(initialTheme, false);
+} catch (error) {
+  setTheme(systemThemeQuery.matches ? "dark" : "light", false);
+  setStatus(`No se pudo leer la preferencia de tema: ${error.message}`, "error");
+}
+setImages();
+restoreDraft();
