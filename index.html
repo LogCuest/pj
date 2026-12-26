@@ -44,7 +44,7 @@
         <div class="backup-actions">
           <div>
             <h3>Copia de seguridad</h3>
-            <p>Incluye las imágenes. Al restaurar, actualiza coincidencias por ID y conserva los demás personajes.</p>
+            <p>Incluye las imágenes y el equipo. Al restaurar, actualiza coincidencias por ID y conserva los demás personajes.</p>
           </div>
           <div class="backup-buttons">
             <button class="button" id="export-backup" type="button">Descargar copia</button>
@@ -54,7 +54,7 @@
         </div>
         <div class="share-character">
           <label class="field" for="character-code">
-            Código para compartir (incluye ID, ficha e imágenes)
+            Código para compartir (incluye ID, ficha, imágenes y equipo)
             <textarea id="character-code" rows="3" placeholder="Guarda o selecciona un personaje para generar su código; pega aquí un código recibido para importarlo."></textarea>
           </label>
           <div class="share-actions">
@@ -83,6 +83,7 @@
       <nav class="sheet-tabs" id="sheet-tabs" role="tablist" aria-label="Secciones de la ficha">
         <button class="sheet-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="sheet-panel-info" data-sheet-tab="info">Información</button>
         <button class="sheet-tab" type="button" role="tab" aria-selected="false" aria-controls="sheet-panel-background" data-sheet-tab="background">Trasfondo</button>
+        <button class="sheet-tab" type="button" role="tab" aria-selected="false" aria-controls="sheet-panel-traits" data-sheet-tab="traits">Rasgos</button>
         <button class="sheet-tab" type="button" role="tab" aria-selected="false" aria-controls="sheet-panel-equipment" data-sheet-tab="equipment">Equipo</button>
       </nav>
       <div class="sheet-content">
@@ -96,6 +97,10 @@
               <section class="sheet-block" aria-labelledby="sheet-saves-title">
                 <div class="sheet-block-heading"><h3 id="sheet-saves-title">Tiradas de salvación</h3></div>
                 <div class="sheet-stat-grid" id="sheet-saves"></div>
+              </section>
+              <section class="sheet-block" aria-labelledby="sheet-attacks-title">
+                <div class="sheet-block-heading"><h3 id="sheet-attacks-title">Ataques</h3></div>
+                <div class="sheet-attack-list" id="sheet-attacks"></div>
               </section>
             </div>
             <section class="sheet-block sheet-dashboard-skills" aria-labelledby="sheet-skills-title">
@@ -114,13 +119,23 @@
             <div class="sheet-story-grid" id="sheet-story"></div>
           </section>
         </section>
+        <section class="sheet-tab-panel" id="sheet-panel-traits" role="tabpanel" data-sheet-panel="traits" hidden>
+          <section class="sheet-traits-card" aria-labelledby="sheet-traits-title">
+            <div class="sheet-block-heading">
+              <h3 id="sheet-traits-title">Raza y rasgos</h3>
+              <button class="button" id="sheet-edit-traits" type="button">Editar ficha</button>
+            </div>
+            <h4 id="sheet-race-name"></h4>
+            <div class="sheet-traits-copy" id="sheet-racial-traits"></div>
+          </section>
+        </section>
         <section class="sheet-tab-panel" id="sheet-panel-equipment" role="tabpanel" data-sheet-panel="equipment" hidden>
           <div class="sheet-block-heading sheet-inventory-heading">
             <div>
               <h3 id="sheet-inventory-title">Equipo</h3>
               <p class="inventory-summary" id="sheet-inventory-summary"></p>
             </div>
-            <button class="button" id="sheet-edit-equipment" type="button">Editar equipo</button>
+            <button class="button primary" id="sheet-add-equipment" type="button">Añadir objeto</button>
           </div>
           <div class="inventory-list" id="sheet-inventory-list"></div>
         </section>

@@ -78,7 +78,8 @@ const fieldGroups = [
   ] },
   { title: "Datos de juego y notas", description: "Completa estos datos con ayuda del DM. Tu personaje comienza en nivel 0 y sin clase. Registra el equipo con peso en la sección Inventario.", fields: [
     ["game-stats", "Puntos de golpe, clase de armadura, velocidad y otros datos"],
-    ["languages-tools", "Habilidades, herramientas, idiomas y rasgos autorizados"],
+    ["languages-tools", "Habilidades, herramientas e idiomas autorizados"],
+    ["racial-traits", "Rasgos de raza y subraza"],
     ["equipment", "Notas adicionales de equipo"],
     ["adventure-notes", "Personas, lugares, pistas, secretos, deudas, promesas y otras notas"]
   ] }
@@ -347,7 +348,7 @@ function setTheme(theme, persist = true) {
   const toggle = document.querySelector("#theme-toggle");
   toggle.textContent = isDark ? "Modo claro" : "Modo oscuro";
   toggle.setAttribute("aria-pressed", String(isDark));
-  document.querySelector('meta[name="theme-color"]').content = isDark ? "#22231f" : "#eeeae1";
+  document.querySelector('meta[name="theme-color"]').content = isDark ? "#171717" : "#eeeae1";
   if (persist) localStorage.setItem(themeStorageKey, isDark ? "dark" : "light");
 }
 
@@ -668,13 +669,17 @@ function renderSheetStats(container, entries, type) {
     const proficient = type === "skill"
       ? skillProficiencies[name]
       : saveProficiencies[name];
-    const bonus = getRollBonus(abilityName, proficient);
+    const hasScore = values[abilityName] >= 1;
+    const bonus = hasScore ? getRollBonus(abilityName, proficient) : null;
     const rollButton = document.createElement("button");
     rollButton.className = "sheet-roll-bonus";
     rollButton.type = "button";
-    rollButton.textContent = formatModifier(bonus);
-    rollButton.setAttribute("aria-label", `Tirar ${name}: 1d20 ${formatModifier(bonus)}`);
-    rollButton.addEventListener("click", () => rollD20OverInterface(`Tirada de ${name}`, bonus));
+    rollButton.textContent = bonus === null ? "—" : formatModifier(bonus);
+    rollButton.disabled = bonus === null;
+    if (bonus !== null) {
+      rollButton.setAttribute("aria-label", `Tirar ${name}: 1d20 ${formatModifier(bonus)}`);
+      rollButton.addEventListener("click", () => rollD20OverInterface(`Tirada de ${name}`, bonus));
+    }
     stat.append(label, rollButton);
     container.append(stat);
   }
@@ -718,6 +723,12 @@ function renderCharacterSheet(character) {
   }
   renderSheetStats(document.querySelector("#sheet-skills"), skills, "skill");
   renderSheetStats(document.querySelector("#sheet-saves"), abilities, "save");
+  renderSheetAttacks();
+  renderSheetArmorClass(attributeContainer);
+  document.querySelector("#sheet-race-name").textContent =
+    character.fields?.species?.trim() || "Raza sin definir";
+  document.querySelector("#sheet-racial-traits").textContent =
+    character.fields?.["racial-traits"]?.trim() || "Todavía no se han registrado rasgos.";
 
   const imageContainer = document.querySelector("#sheet-image");
   imageContainer.replaceChildren();
@@ -746,6 +757,86 @@ function renderCharacterSheet(character) {
     }
   }
   renderInventory();
+}
+
+function calculateArmorClass() {
+  const dexterityModifier = values.Destreza >= 1 ? abilityModifier(values.Destreza) : 0;
+  const equippedProtection = inventoryItems.filter(item =>
+    item.providesProtection && item.location === "equipped" && item.armorClass !== null
+  );
+  const armors = equippedProtection.filter(item => item.armorType === "armor");
+  const armorClass = armors.length
+    ? Math.max(...armors.map(item => {
+      const dexterityBonus = item.dexterity === "full"
+        ? dexterityModifier
+        : item.dexterity === "limited"
+          ? Math.min(dexterityModifier, 2)
+          : 0;
+      return item.armorClass + dexterityBonus;
+    }))
+    : 10 + dexterityModifier;
+  const shieldBonus = Math.max(
+    0,
+    ...equippedProtection
+      .filter(item => item.armorType === "shield")
+      .map(item => item.armorClass)
+  );
+  const otherBonus = equippedProtection
+    .filter(item => item.armorType === "other")
+    .reduce((total, item) => total + item.armorClass, 0);
+  return armorClass + shieldBonus + otherBonus;
+}
+
+function renderSheetArmorClass(container) {
+  const stat = document.createElement("div");
+  stat.className = "sheet-stat sheet-stat-armor-class";
+  const label = document.createElement("span");
+  label.textContent = "Clase de armadura (AC)";
+  const value = document.createElement("strong");
+  value.textContent = String(calculateArmorClass());
+  stat.title = "Sin armadura: 10 + modificador de Destreza. Se aplican las protecciones equipadas.";
+  stat.append(label, value);
+  container.append(stat);
+}
+
+function renderSheetAttacks() {
+  const container = document.querySelector("#sheet-attacks");
+  container.replaceChildren();
+  const attacks = inventoryItems.filter(item => item.allowsAttack);
+  if (!attacks.length) {
+    const emptyMessage = document.createElement("p");
+    emptyMessage.className = "inventory-empty";
+    emptyMessage.textContent = "Añade un arma o un objeto que permita atacar desde Equipo.";
+    container.append(emptyMessage);
+    return;
+  }
+
+  for (const item of attacks) {
+    const row = document.createElement("article");
+    row.className = "sheet-attack-row";
+    const name = document.createElement("strong");
+    name.textContent = item.name;
+    const bonus = values[item.attackAbility] >= 1
+      ? getRollBonus(item.attackAbility, item.competency === "proficient")
+      : null;
+    const roll = document.createElement("button");
+    roll.className = "sheet-roll-bonus";
+    roll.type = "button";
+    roll.textContent = bonus === null ? "—" : formatModifier(bonus);
+    roll.disabled = bonus === null;
+    if (bonus !== null) {
+      roll.setAttribute("aria-label", `Tirar ataque con ${item.name}: 1d20 ${formatModifier(bonus)}`);
+      roll.addEventListener("click", () => rollD20OverInterface(`Ataque con ${item.name}`, bonus));
+    }
+    const damage = document.createElement("span");
+    damage.textContent = item.damage
+      ? `${item.damage}${item.damageType ? ` ${item.damageType}` : ""}`
+      : "Daño sin definir";
+    const range = document.createElement("span");
+    range.textContent = item.range || "—";
+    row.append(name, roll, damage, range);
+    container.append(row);
+  }
 }
 
 function getInventoryWeight() {
@@ -859,7 +950,7 @@ function renderInventoryList(container, editable = true) {
 
 function renderInventory() {
   renderInventoryList(document.querySelector("#inventory-list"));
-  renderInventoryList(document.querySelector("#sheet-inventory-list"), false);
+  renderInventoryList(document.querySelector("#sheet-inventory-list"));
   updateInventorySummary(document.querySelector("#inventory-summary"));
   updateInventorySummary(document.querySelector("#sheet-inventory-summary"));
 }
@@ -913,8 +1004,9 @@ function editInventoryItem(item) {
   document.querySelector("#inventory-dialog-title").textContent = "Modificar equipo";
   document.querySelector("#inventory-submit").textContent = "Actualizar equipo";
   updateInventoryPropertyVisibility();
+  document.querySelector(".item-editor-scroll").scrollTop = 0;
   document.querySelector("#inventory-dialog").showModal();
-  document.querySelector("#inventory-name").focus();
+  document.querySelector("#inventory-base").focus();
 }
 
 function updateInventoryPropertyVisibility() {
@@ -928,8 +1020,9 @@ function openNewInventoryItem() {
   resetInventoryForm();
   document.querySelector("#inventory-type").value = "item";
   document.querySelector("#inventory-icon").value = "◇";
+  document.querySelector(".item-editor-scroll").scrollTop = 0;
   document.querySelector("#inventory-dialog").showModal();
-  document.querySelector("#inventory-name").focus();
+  document.querySelector("#inventory-base").focus();
 }
 
 function handleInventoryListAction(event) {
@@ -944,11 +1037,24 @@ function handleInventoryListAction(event) {
     return;
   }
   if (button.dataset.inventoryAction === "delete") {
+    const previousInventory = inventoryItems;
+    const editingFromSheet = !characterSheet.hidden;
     inventoryItems = inventoryItems.filter(entry => entry.id !== item.id);
     if (editingInventoryId === item.id) resetInventoryForm();
-    renderInventory();
-    scheduleDraftSave();
-    setStatus(`Se eliminó "${item.name}" del inventario.`);
+    try {
+      if (editingFromSheet) persistCurrentCharacter();
+      else {
+        renderInventory();
+        scheduleDraftSave();
+      }
+      setStatus(`Se eliminó "${item.name}" del inventario${
+        editingFromSheet ? " y se guardó la ficha" : ""
+      }.`);
+    } catch (error) {
+      inventoryItems = previousInventory;
+      renderInventory();
+      setStatus(`No se pudo eliminar "${item.name}": ${error.message}`, "error");
+    }
   }
 }
 
@@ -989,6 +1095,23 @@ function characterData(id = currentCharacterId || draftCharacterId || crypto.ran
     proficiencyBonus: getProficiencyBonus(),
     updatedAt: new Date().toISOString()
   };
+}
+
+function persistCurrentCharacter() {
+  if (!currentCharacterId) {
+    throw new Error("No hay un personaje guardado para actualizar.");
+  }
+  const characters = getCharacters();
+  const character = characterData(currentCharacterId);
+  const existingIndex = characters.findIndex(item => item.id === currentCharacterId);
+  if (existingIndex === -1) {
+    throw new Error("El personaje ya no existe en la lista guardada. Vuelve a cargarlo antes de editarlo.");
+  }
+  characters[existingIndex] = character;
+  saveCharacters(characters);
+  updateCharacterCode(character);
+  refreshSavedCharacters(currentCharacterId);
+  renderCharacterSheet(character);
 }
 
 function loadCharacter(character, preserveDraft = false) {
@@ -1112,6 +1235,8 @@ document.querySelector("#inventory-form").addEventListener("submit", event => {
   event.preventDefault();
   const name = document.querySelector("#inventory-name").value.trim();
   const wasEditing = editingInventoryId !== null;
+  const previousInventory = inventoryItems;
+  const editingFromSheet = !characterSheet.hidden;
   const item = {
     id: editingInventoryId || crypto.randomUUID(),
     name,
@@ -1156,17 +1281,23 @@ document.querySelector("#inventory-form").addEventListener("submit", event => {
       ...inventoryItems.filter(entry => entry.id !== item.id),
       item
     ]);
-    renderInventory();
+    if (editingFromSheet) persistCurrentCharacter();
+    else renderInventory();
     document.querySelector("#inventory-dialog").close();
     resetInventoryForm();
-    scheduleDraftSave();
-    setStatus(`"${name}" se ${wasEditing ? "actualizó" : "añadió"} al inventario.`);
+    if (!editingFromSheet) scheduleDraftSave();
+    setStatus(`"${name}" se ${wasEditing ? "actualizó" : "añadió"} al inventario${
+      editingFromSheet ? " y se guardó en la ficha" : ""
+    }.`);
   } catch (error) {
+    inventoryItems = previousInventory;
+    renderInventory();
     setStatus(`No se pudo guardar el objeto: ${error.message}`, "error");
   }
 });
 
 document.querySelector("#new-inventory-item").addEventListener("click", openNewInventoryItem);
+document.querySelector("#sheet-add-equipment").addEventListener("click", openNewInventoryItem);
 document.querySelector("#inventory-cancel").addEventListener("click", () => {
   document.querySelector("#inventory-dialog").close();
   resetInventoryForm();
@@ -1198,9 +1329,11 @@ document.querySelector("#sheet-tabs").addEventListener("click", event => {
   const button = event.target.closest("[data-sheet-tab]");
   if (button) setActiveSheetTab(button.dataset.sheetTab);
 });
-document.querySelector("#sheet-edit-equipment").addEventListener("click", () => {
+document.querySelector("#sheet-edit-traits").addEventListener("click", () => {
   setViewMode(false);
-  document.querySelector("#inventory-title").scrollIntoView({ behavior: "smooth", block: "start" });
+  updateCharacterCode(null);
+  document.querySelector("#field-racial-traits").scrollIntoView({ behavior: "smooth", block: "center" });
+  document.querySelector("#field-racial-traits").focus();
 });
 
 document.querySelector("#theme-toggle").addEventListener("click", () => {
@@ -1652,11 +1785,11 @@ try {
 }
 try {
   const savedTheme = localStorage.getItem(themeStorageKey);
-  hasThemePreference = savedTheme === "dark" || savedTheme === "light";
+  hasThemePreference = savedTheme === "dark" || savedTheme === "light" || savedTheme === null;
   const initialTheme = hasThemePreference ? savedTheme : "dark";
   setTheme(initialTheme, false);
 } catch (error) {
-  setTheme(systemThemeQuery.matches ? "dark" : "light", false);
+  setTheme("dark", false);
   setStatus(`No se pudo leer la preferencia de tema: ${error.message}`, "error");
 }
 setImages();
