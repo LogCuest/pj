@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eeeae1">
+  <meta name="theme-color" content="#171717">
   <title>Canal Estelar / Tribu Crow — Ficha nivel 0</title>
   <link rel="stylesheet" href="styles.css">
   <script src="vendor/dice/libs/three.min.js" defer></script>
@@ -80,86 +80,49 @@
           <button class="button primary" id="edit-character" type="button">Editar</button>
         </div>
       </div>
+      <nav class="sheet-tabs" id="sheet-tabs" role="tablist" aria-label="Secciones de la ficha">
+        <button class="sheet-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="sheet-panel-info" data-sheet-tab="info">Información</button>
+        <button class="sheet-tab" type="button" role="tab" aria-selected="false" aria-controls="sheet-panel-background" data-sheet-tab="background">Trasfondo</button>
+        <button class="sheet-tab" type="button" role="tab" aria-selected="false" aria-controls="sheet-panel-equipment" data-sheet-tab="equipment">Equipo</button>
+      </nav>
       <div class="sheet-content">
-        <section class="sheet-block" aria-labelledby="sheet-attributes-title">
-          <div class="sheet-block-heading">
-            <h3 id="sheet-attributes-title">Características</h3>
+        <section class="sheet-tab-panel" id="sheet-panel-info" role="tabpanel" data-sheet-panel="info">
+          <div class="sheet-dashboard">
+            <div class="sheet-dashboard-main">
+              <section class="sheet-block" aria-labelledby="sheet-attributes-title">
+                <div class="sheet-block-heading"><h3 id="sheet-attributes-title">Características</h3></div>
+                <div class="sheet-stat-grid" id="sheet-attributes"></div>
+              </section>
+              <section class="sheet-block" aria-labelledby="sheet-saves-title">
+                <div class="sheet-block-heading"><h3 id="sheet-saves-title">Tiradas de salvación</h3></div>
+                <div class="sheet-stat-grid" id="sheet-saves"></div>
+              </section>
+            </div>
+            <section class="sheet-block sheet-dashboard-skills" aria-labelledby="sheet-skills-title">
+              <div class="sheet-block-heading"><h3 id="sheet-skills-title">Habilidades</h3></div>
+              <div class="sheet-stat-grid" id="sheet-skills"></div>
+            </section>
           </div>
-          <div class="sheet-stat-grid" id="sheet-attributes"></div>
         </section>
-        <section class="sheet-block" aria-labelledby="sheet-skills-title">
-          <div class="sheet-block-heading">
-            <h3 id="sheet-skills-title">Habilidades</h3>
-          </div>
-          <div class="sheet-stat-grid" id="sheet-skills"></div>
+        <section class="sheet-tab-panel" id="sheet-panel-background" role="tabpanel" data-sheet-panel="background" hidden>
+          <section class="sheet-block" aria-labelledby="sheet-image-title">
+            <div class="sheet-block-heading"><h3 id="sheet-image-title">Personaje</h3></div>
+            <div class="sheet-hero-image" id="sheet-image"></div>
+          </section>
+          <section class="sheet-block" aria-labelledby="sheet-story-title">
+            <div class="sheet-block-heading"><h3 id="sheet-story-title">Mi vida en la Tribu Crow</h3></div>
+            <div class="sheet-story-grid" id="sheet-story"></div>
+          </section>
         </section>
-        <section class="sheet-block" aria-labelledby="sheet-saves-title">
-          <div class="sheet-block-heading">
-            <h3 id="sheet-saves-title">Salvaciones</h3>
-          </div>
-          <div class="sheet-stat-grid" id="sheet-saves"></div>
-        </section>
-        <section class="sheet-block" aria-labelledby="sheet-inventory-title">
-          <div class="sheet-block-heading">
-            <h3 id="sheet-inventory-title">Inventario</h3>
-            <p class="inventory-summary" id="sheet-inventory-summary"></p>
+        <section class="sheet-tab-panel" id="sheet-panel-equipment" role="tabpanel" data-sheet-panel="equipment" hidden>
+          <div class="sheet-block-heading sheet-inventory-heading">
+            <div>
+              <h3 id="sheet-inventory-title">Equipo</h3>
+              <p class="inventory-summary" id="sheet-inventory-summary"></p>
+            </div>
+            <button class="button" id="sheet-edit-equipment" type="button">Editar equipo</button>
           </div>
           <div class="inventory-list" id="sheet-inventory-list"></div>
-        </section>
-        <section class="sheet-block" aria-labelledby="sheet-image-title">
-          <div class="sheet-block-heading">
-            <h3 id="sheet-image-title">Personaje</h3>
-          <section class="section" aria-labelledby="inventory-title">
-            <div class="section-heading">
-              <div>
-                <h2 id="inventory-title">Inventario</h2>
-                <p>El peso se registra en libras (lbs). Tu capacidad de carga es Fuerza × 15.</p>
-              </div>
-            </div>
-            <div class="section-content">
-              <p class="inventory-summary" id="inventory-summary" aria-live="polite"></p>
-              <form class="inventory-form" id="inventory-form">
-                <label class="field" for="inventory-name">
-                  Nombre del objeto
-                  <input id="inventory-name" type="text" maxlength="80" required>
-                </label>
-                <label class="field" for="inventory-type">
-                  Tipo
-                  <select id="inventory-type" class="character-select" required>
-                    <option value="armor">Armadura</option>
-                    <option value="equipment">Equipo</option>
-                    <option value="item">Objeto normal</option>
-                    <option value="effect">Objeto con efecto</option>
-                    <option value="weapon">Arma</option>
-                  </select>
-                </label>
-                <label class="field" for="inventory-weight">
-                  Peso por unidad (lbs)
-                  <input id="inventory-weight" type="number" min="0" step="0.1" required>
-                </label>
-                <label class="field" for="inventory-quantity">
-                  Cantidad
-                  <input id="inventory-quantity" type="number" min="1" step="1" value="1" required>
-                </label>
-                <label class="field inventory-details-field" for="inventory-details">
-                  Efecto o descripción
-                  <textarea id="inventory-details" maxlength="1000" rows="2" placeholder="Daño, defensa, propiedades, efecto mágico u otras notas"></textarea>
-                </label>
-                <div class="inventory-form-actions">
-                  <button class="button primary" id="inventory-submit" type="submit">Añadir al inventario</button>
-                  <button class="button" id="inventory-cancel-edit" type="button" hidden>Cancelar edición</button>
-                </div>
-              </form>
-              <div class="inventory-list" id="inventory-list" aria-live="polite"></div>
-            </div>
-          </section>
-          <div class="sheet-hero-image" id="sheet-image"></div>
-        </section>
-        <section class="sheet-block" aria-labelledby="sheet-story-title">
-          <div class="sheet-block-heading">
-            <h3 id="sheet-story-title">Mi vida en la Tribu Crow</h3>
-          </div>
-          <div class="sheet-story-grid" id="sheet-story"></div>
         </section>
       </div>
     </section>
@@ -247,7 +210,20 @@
       </div>
     </div>
     </section>
-    </div>
+
+    <section class="section" aria-labelledby="inventory-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="inventory-title">Inventario</h2>
+          <p>El peso se registra en libras (lbs). Tu capacidad de carga es Fuerza × 15.</p>
+        </div>
+        <button class="button primary" id="new-inventory-item" type="button">Añadir objeto</button>
+      </div>
+      <div class="section-content">
+        <p class="inventory-summary" id="inventory-summary" aria-live="polite"></p>
+        <div class="inventory-list" id="inventory-list" aria-live="polite"></div>
+      </div>
+    </section>
 
     <footer class="actions">
     <p class="ready" aria-live="polite">Ficha nivel 0 lista para completar.</p>
@@ -256,6 +232,153 @@
     </footer>
     </div>
   </main>
+  <dialog class="item-dialog" id="inventory-dialog" aria-labelledby="inventory-dialog-title">
+    <form class="item-editor" id="inventory-form">
+      <div class="item-dialog-heading">
+        <div>
+          <p class="eyebrow">Equipo y objetos</p>
+          <h2 id="inventory-dialog-title">Añadir objeto</h2>
+        </div>
+        <button class="item-dialog-close" id="inventory-close" type="button" aria-label="Cerrar editor">×</button>
+      </div>
+      <div class="item-editor-scroll">
+        <div class="item-editor-grid">
+          <label class="field" for="inventory-base">Objeto base
+            <input id="inventory-base" list="inventory-base-options" maxlength="80" placeholder="Personalizado">
+            <datalist id="inventory-base-options">
+              <option value="Escudo"></option><option value="Armadura de cuero"></option>
+              <option value="Cota de malla"></option><option value="Espada corta"></option>
+              <option value="Espada larga"></option><option value="Daga"></option>
+              <option value="Lanza"></option><option value="Arco corto"></option>
+              <option value="Poción"></option><option value="Mochila"></option>
+            </datalist>
+          </label>
+          <label class="field" for="inventory-type">Categoría
+            <select id="inventory-type" class="character-select" required>
+              <option value="armor">Armadura</option><option value="equipment">Equipo</option>
+              <option value="item">Objeto</option><option value="effect">Objeto con efecto</option>
+              <option value="weapon">Arma</option>
+            </select>
+          </label>
+          <label class="field item-name-field" for="inventory-name">Nombre
+            <input id="inventory-name" type="text" maxlength="80" required>
+          </label>
+          <label class="field" for="inventory-subtype">Tipo de objeto
+            <input id="inventory-subtype" type="text" maxlength="60" placeholder="Armadura pesada, arma sencilla...">
+          </label>
+          <label class="field item-description-field" for="inventory-description">Descripción
+            <textarea id="inventory-description" maxlength="1000" rows="3"></textarea>
+          </label>
+          <label class="field" for="inventory-icon">Icono
+            <select id="inventory-icon" class="character-select">
+              <option value="⚔">⚔ Arma</option><option value="🛡">🛡 Protección</option>
+              <option value="✦">✦ Mágico</option><option value="◇">◇ Objeto</option>
+              <option value="⌂">⌂ Equipo</option><option value="♥">♥ Consumible</option>
+            </select>
+          </label>
+          <label class="field" for="inventory-competency">Competencia
+            <select id="inventory-competency" class="character-select">
+              <option value="default">Por defecto</option><option value="proficient">Competente</option>
+              <option value="not-proficient">No competente</option>
+            </select>
+          </label>
+          <label class="item-toggle"><input id="inventory-allows-attack" type="checkbox"> Permite atacar</label>
+          <label class="item-toggle"><input id="inventory-provides-protection" type="checkbox"> Proporciona protección</label>
+        </div>
+
+        <section class="item-property-group" id="inventory-attack-fields" hidden>
+          <h3>Ataque</h3>
+          <div class="item-editor-grid">
+            <label class="field" for="inventory-attack-ability">Tirada de ataque
+              <select id="inventory-attack-ability" class="character-select">
+                <option value="Fuerza">Fuerza</option><option value="Destreza">Destreza</option>
+                <option value="Inteligencia">Inteligencia</option><option value="Sabiduría">Sabiduría</option>
+                <option value="Carisma">Carisma</option>
+              </select>
+            </label>
+            <label class="field" for="inventory-range">Alcance<input id="inventory-range" maxlength="40" placeholder="5 pies o 20/60"></label>
+            <label class="field" for="inventory-target">Objetivo<input id="inventory-target" maxlength="80" placeholder="Una criatura"></label>
+            <label class="field" for="inventory-damage-type">Tipo de daño<input id="inventory-damage-type" maxlength="40" placeholder="Cortante"></label>
+            <label class="field" for="inventory-damage">Daño principal<input id="inventory-damage" maxlength="40" placeholder="1d6"></label>
+            <label class="field" for="inventory-alternate-damage">Daño alternativo<input id="inventory-alternate-damage" maxlength="40"></label>
+            <label class="field" for="inventory-versatile">Versátil<input id="inventory-versatile" maxlength="40" placeholder="1d8 a dos manos"></label>
+            <label class="field" for="inventory-ammunition">Munición<input id="inventory-ammunition" maxlength="60"></label>
+            <label class="field" for="inventory-critical">Crítico<input id="inventory-critical" maxlength="60" placeholder="Dado adicional"></label>
+          </div>
+        </section>
+
+        <section class="item-property-group" id="inventory-protection-fields" hidden>
+          <h3>Protección</h3>
+          <div class="item-editor-grid">
+            <label class="field" for="inventory-armor-type">Tipo de protección
+              <select id="inventory-armor-type" class="character-select">
+                <option value="armor">Armadura</option><option value="shield">Escudo</option>
+                <option value="other">Otra</option>
+              </select>
+            </label>
+            <label class="field" for="inventory-armor-class">Clase de armadura
+              <input id="inventory-armor-class" type="number" min="0" max="40" step="1">
+            </label>
+            <label class="field" for="inventory-dexterity">Bonificador Destreza
+              <select id="inventory-dexterity" class="character-select">
+                <option value="full">Completo</option><option value="limited">Limitado</option>
+                <option value="none">Ninguno</option>
+              </select>
+            </label>
+            <label class="field" for="inventory-armor-penalty">Penalización
+              <select id="inventory-armor-penalty" class="character-select">
+                <option value="none">Ninguna</option><option value="stealth">Desventaja en Sigilo</option>
+              </select>
+            </label>
+            <label class="field" for="inventory-speed-penalty">Penalización de velocidad
+              <input id="inventory-speed-penalty" maxlength="40" placeholder="—">
+            </label>
+          </div>
+        </section>
+
+        <section class="item-property-group">
+          <h3>Otras propiedades</h3>
+          <div class="item-editor-grid">
+            <label class="field" for="inventory-strength">Fuerza requerida<input id="inventory-strength" maxlength="30" placeholder="—"></label>
+            <label class="field" for="inventory-price">Precio<input id="inventory-price" maxlength="30" placeholder="10 po"></label>
+            <label class="field" for="inventory-weight">Peso (lbs)
+              <input id="inventory-weight" type="number" min="0" step="0.01" required>
+            </label>
+            <label class="field" for="inventory-quantity">Cantidad
+              <input id="inventory-quantity" type="number" min="1" step="1" value="1" required>
+            </label>
+            <label class="field" for="inventory-slot">Ranura de equipo
+              <input id="inventory-slot" maxlength="40" placeholder="Una mano, cabeza...">
+            </label>
+            <label class="field" for="inventory-location">Ubicación
+              <select id="inventory-location" class="character-select">
+                <option value="carried">En la mochila</option><option value="equipped">Equipado</option>
+                <option value="stored">Guardado</option>
+              </select>
+            </label>
+            <label class="field" for="inventory-tags">Etiquetas
+              <input id="inventory-tags" maxlength="200" placeholder="Arrojadiza, ligera...">
+            </label>
+            <label class="field" for="inventory-rarity">Rareza
+              <select id="inventory-rarity" class="character-select">
+                <option value="">Sin rareza</option><option value="common">Común</option>
+                <option value="uncommon">Poco común</option><option value="rare">Rara</option>
+                <option value="very-rare">Muy rara</option><option value="legendary">Legendaria</option>
+              </select>
+            </label>
+            <label class="field item-effect-field" for="inventory-effect">Efecto especial
+              <textarea id="inventory-effect" maxlength="1000" rows="2"></textarea>
+            </label>
+            <label class="item-toggle"><input id="inventory-attunement" type="checkbox"> Requiere sintonización</label>
+          </div>
+        </section>
+      </div>
+      <div class="item-dialog-actions">
+        <button class="button" id="inventory-cancel" type="button">Cancelar</button>
+        <button class="button primary" id="inventory-submit" type="submit">Añadir al inventario</button>
+      </div>
+    </form>
+  </dialog>
   <dialog class="dice-dialog" id="dice-dialog" aria-labelledby="dice-title">
     <div class="dice-stage" id="dice-stage" aria-hidden="true"></div>
     <div class="dice-result-panel">

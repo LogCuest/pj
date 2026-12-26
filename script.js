@@ -385,6 +385,27 @@ function normalizeInventory(items) {
     throw new Error("El inventario de la ficha no tiene un formato válido.");
   }
 
+  const text = (item, key, maxLength, fallback = "") => {
+    const value = item[key] ?? fallback;
+    if (typeof value !== "string" || value.length > maxLength) {
+      throw new Error("La ficha contiene propiedades de objeto no válidas.");
+    }
+    return value.trim();
+  };
+  const checkbox = (item, key, fallback = false) => {
+    const value = item[key] ?? fallback;
+    if (typeof value !== "boolean") {
+      throw new Error("La ficha contiene propiedades de objeto no válidas.");
+    }
+    return value;
+  };
+  const enumValue = (item, key, values, fallback) => {
+    const value = item[key] ?? fallback;
+    if (!values.includes(value)) {
+      throw new Error("La ficha contiene propiedades de objeto no válidas.");
+    }
+    return value;
+  };
   const ids = new Set();
   let totalWeight = 0;
   return items.map(item => {
@@ -401,17 +422,31 @@ function normalizeInventory(items) {
       item.weight < 0 ||
       !Number.isInteger(item.quantity) ||
       item.quantity < 1 ||
-      typeof (item.details ?? "") !== "string" ||
-      (item.details ?? "").length > 1000 ||
       ids.has(item.id)
     ) {
       throw new Error("La ficha contiene un objeto de inventario no válido.");
+    }
+
+    const description = text(item, "description", 1000, item.details || "");
+    const tags = item.tags === undefined
+      ? []
+      : Array.isArray(item.tags)
+        ? item.tags
+        : typeof item.tags === "string"
+          ? item.tags.split(",")
+          : null;
+    if (!tags || tags.length > 30 || tags.some(tag => typeof tag !== "string" || tag.length > 40)) {
+      throw new Error("La ficha contiene etiquetas de objeto no válidas.");
     }
 
     const itemWeight = item.weight * item.quantity;
     totalWeight += itemWeight;
     if (!Number.isFinite(itemWeight) || !Number.isFinite(totalWeight)) {
       throw new Error("El peso total del inventario no es válido.");
+    }
+    const armorClass = item.armorClass ?? null;
+    if (armorClass !== null && (!Number.isInteger(armorClass) || armorClass < 0 || armorClass > 40)) {
+      throw new Error("La clase de armadura del objeto no es válida.");
     }
     ids.add(item.id);
     return {
@@ -420,7 +455,35 @@ function normalizeInventory(items) {
       type: item.type,
       weight: item.weight,
       quantity: item.quantity,
-      details: item.details ?? ""
+      base: text(item, "base", 80, item.name),
+      subtype: text(item, "subtype", 60),
+      description,
+      icon: text(item, "icon", 8, item.type === "weapon" ? "⚔" : item.type === "armor" ? "🛡" : "◇"),
+      competency: enumValue(item, "competency", ["default", "proficient", "not-proficient"], "default"),
+      allowsAttack: checkbox(item, "allowsAttack", item.type === "weapon"),
+      providesProtection: checkbox(item, "providesProtection", item.type === "armor"),
+      attackAbility: enumValue(item, "attackAbility", abilities.map(ability => ability.name), "Fuerza"),
+      range: text(item, "range", 40),
+      target: text(item, "target", 80),
+      damageType: text(item, "damageType", 40),
+      damage: text(item, "damage", 40),
+      alternateDamage: text(item, "alternateDamage", 40),
+      versatile: text(item, "versatile", 40),
+      ammunition: text(item, "ammunition", 60),
+      critical: text(item, "critical", 60),
+      armorType: enumValue(item, "armorType", ["armor", "shield", "other"], "armor"),
+      armorClass,
+      dexterity: enumValue(item, "dexterity", ["full", "limited", "none"], "full"),
+      armorPenalty: enumValue(item, "armorPenalty", ["none", "stealth"], "none"),
+      speedPenalty: text(item, "speedPenalty", 40),
+      strength: text(item, "strength", 30),
+      price: text(item, "price", 30),
+      slot: text(item, "slot", 40),
+      location: enumValue(item, "location", ["carried", "equipped", "stored"], "carried"),
+      tags: tags.map(tag => tag.trim()).filter(Boolean),
+      rarity: enumValue(item, "rarity", ["", "common", "uncommon", "rare", "very-rare", "legendary"], ""),
+      effect: text(item, "effect", 1000),
+      requiresAttunement: checkbox(item, "requiresAttunement")
     };
   });
 }
@@ -577,6 +640,20 @@ function setViewMode(viewing) {
   characterSheet.hidden = !viewing;
   characterEditor.hidden = viewing;
   document.querySelector("#save-character").hidden = viewing;
+  document.body.classList.toggle("sheet-open", viewing);
+  if (viewing) setActiveSheetTab("info");
+}
+
+function setActiveSheetTab(name) {
+  for (const button of document.querySelectorAll("[data-sheet-tab]")) {
+    const active = button.dataset.sheetTab === name;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-selected", String(active));
+    button.tabIndex = active ? 0 : -1;
+  }
+  for (const panel of document.querySelectorAll("[data-sheet-panel]")) {
+    panel.hidden = panel.dataset.sheetPanel !== name;
+  }
 }
 
 function renderSheetStats(container, entries, type) {
@@ -702,6 +779,10 @@ function renderInventoryList(container, editable = true) {
   for (const item of inventoryItems) {
     const article = document.createElement("article");
     article.className = "inventory-item";
+    const icon = document.createElement("span");
+    icon.className = "inventory-item-icon";
+    icon.textContent = item.icon;
+    icon.setAttribute("aria-hidden", "true");
     const content = document.createElement("div");
     content.className = "inventory-item-content";
     const heading = document.createElement("div");
@@ -713,20 +794,50 @@ function renderInventoryList(container, editable = true) {
     type.textContent = inventoryTypeLabels[item.type];
     heading.append(name, type);
 
+    const base = document.createElement("p");
+    base.className = "inventory-item-base";
+    base.textContent = [item.base, item.subtype].filter(Boolean).join(" · ");
     const meta = document.createElement("p");
     meta.className = "inventory-item-meta";
-    meta.textContent = `${item.quantity} × ${formatWeight(item.weight)} lbs c/u · Total: ${
+    meta.textContent = `${item.quantity} × ${formatWeight(item.weight)} lbs · ${
       formatWeight(item.weight * item.quantity)
-    } lbs`;
-    content.append(heading, meta);
-    if (item.details) {
+    } lbs total`;
+    content.append(heading, base, meta);
+    const properties = [];
+    if (item.providesProtection && item.armorClass !== null) {
+      properties.push(`CA ${item.armorClass}`);
+    }
+    if (item.allowsAttack && item.damage) {
+      properties.push(`${item.damage}${item.damageType ? ` ${item.damageType}` : ""}`);
+    }
+    if (item.location === "equipped") properties.push("Equipado");
+    if (item.requiresAttunement) properties.push("Sintonización");
+    for (const tag of item.tags) properties.push(tag);
+    if (properties.length) {
+      const badges = document.createElement("div");
+      badges.className = "inventory-item-properties";
+      for (const property of properties) {
+        const badge = document.createElement("span");
+        badge.className = "inventory-property";
+        badge.textContent = property;
+        badges.append(badge);
+      }
+      content.append(badges);
+    }
+    if (item.description) {
       const details = document.createElement("p");
       details.className = "inventory-item-details";
-      details.textContent = item.details;
+      details.textContent = item.description;
       content.append(details);
     }
+    if (item.effect) {
+      const effect = document.createElement("p");
+      effect.className = "inventory-item-effect";
+      effect.textContent = item.effect;
+      content.append(effect);
+    }
 
-    article.append(content);
+    article.append(icon, content);
     if (editable) {
       const actions = document.createElement("div");
       actions.className = "inventory-item-actions";
@@ -757,19 +868,67 @@ function resetInventoryForm() {
   document.querySelector("#inventory-form").reset();
   document.querySelector("#inventory-quantity").value = "1";
   editingInventoryId = null;
+  document.querySelector("#inventory-dialog-title").textContent = "Añadir objeto";
   document.querySelector("#inventory-submit").textContent = "Añadir al inventario";
-  document.querySelector("#inventory-cancel-edit").hidden = true;
+  document.querySelector("#inventory-attack-fields").hidden = true;
+  document.querySelector("#inventory-protection-fields").hidden = true;
 }
 
 function editInventoryItem(item) {
+  resetInventoryForm();
   document.querySelector("#inventory-name").value = item.name;
   document.querySelector("#inventory-type").value = item.type;
+  document.querySelector("#inventory-base").value = item.base;
+  document.querySelector("#inventory-subtype").value = item.subtype;
+  document.querySelector("#inventory-icon").value = item.icon;
+  document.querySelector("#inventory-description").value = item.description;
+  document.querySelector("#inventory-competency").value = item.competency;
+  document.querySelector("#inventory-allows-attack").checked = item.allowsAttack;
+  document.querySelector("#inventory-provides-protection").checked = item.providesProtection;
+  document.querySelector("#inventory-attack-ability").value = item.attackAbility;
+  document.querySelector("#inventory-range").value = item.range;
+  document.querySelector("#inventory-target").value = item.target;
+  document.querySelector("#inventory-damage-type").value = item.damageType;
+  document.querySelector("#inventory-damage").value = item.damage;
+  document.querySelector("#inventory-alternate-damage").value = item.alternateDamage;
+  document.querySelector("#inventory-versatile").value = item.versatile;
+  document.querySelector("#inventory-ammunition").value = item.ammunition;
+  document.querySelector("#inventory-critical").value = item.critical;
+  document.querySelector("#inventory-armor-type").value = item.armorType;
+  document.querySelector("#inventory-armor-class").value = item.armorClass ?? "";
+  document.querySelector("#inventory-dexterity").value = item.dexterity;
+  document.querySelector("#inventory-armor-penalty").value = item.armorPenalty;
+  document.querySelector("#inventory-speed-penalty").value = item.speedPenalty;
+  document.querySelector("#inventory-strength").value = item.strength;
+  document.querySelector("#inventory-price").value = item.price;
   document.querySelector("#inventory-weight").value = item.weight;
   document.querySelector("#inventory-quantity").value = item.quantity;
-  document.querySelector("#inventory-details").value = item.details;
+  document.querySelector("#inventory-slot").value = item.slot;
+  document.querySelector("#inventory-location").value = item.location;
+  document.querySelector("#inventory-tags").value = item.tags.join(", ");
+  document.querySelector("#inventory-rarity").value = item.rarity;
+  document.querySelector("#inventory-effect").value = item.effect;
+  document.querySelector("#inventory-attunement").checked = item.requiresAttunement;
   editingInventoryId = item.id;
-  document.querySelector("#inventory-submit").textContent = "Guardar cambios";
-  document.querySelector("#inventory-cancel-edit").hidden = false;
+  document.querySelector("#inventory-dialog-title").textContent = "Modificar equipo";
+  document.querySelector("#inventory-submit").textContent = "Actualizar equipo";
+  updateInventoryPropertyVisibility();
+  document.querySelector("#inventory-dialog").showModal();
+  document.querySelector("#inventory-name").focus();
+}
+
+function updateInventoryPropertyVisibility() {
+  document.querySelector("#inventory-attack-fields").hidden =
+    !document.querySelector("#inventory-allows-attack").checked;
+  document.querySelector("#inventory-protection-fields").hidden =
+    !document.querySelector("#inventory-provides-protection").checked;
+}
+
+function openNewInventoryItem() {
+  resetInventoryForm();
+  document.querySelector("#inventory-type").value = "item";
+  document.querySelector("#inventory-icon").value = "◇";
+  document.querySelector("#inventory-dialog").showModal();
   document.querySelector("#inventory-name").focus();
 }
 
@@ -847,6 +1006,7 @@ function loadCharacter(character, preserveDraft = false) {
     skillProficiencies[skill.name] = Boolean(character.skillProficiencies?.[skill.name]);
   }
   inventoryItems = normalizeInventory(character.inventory);
+  resetInventoryForm();
   document.querySelector("#proficiency-bonus").value = Math.max(
     0,
     Math.min(9, Number(character.proficiencyBonus) || 0)
@@ -951,13 +1111,44 @@ characterEditor.addEventListener("change", scheduleDraftSave);
 document.querySelector("#inventory-form").addEventListener("submit", event => {
   event.preventDefault();
   const name = document.querySelector("#inventory-name").value.trim();
+  const wasEditing = editingInventoryId !== null;
   const item = {
     id: editingInventoryId || crypto.randomUUID(),
     name,
     type: document.querySelector("#inventory-type").value,
     weight: Number(document.querySelector("#inventory-weight").value),
     quantity: Number(document.querySelector("#inventory-quantity").value),
-    details: document.querySelector("#inventory-details").value.trim()
+    base: document.querySelector("#inventory-base").value.trim(),
+    subtype: document.querySelector("#inventory-subtype").value.trim(),
+    description: document.querySelector("#inventory-description").value.trim(),
+    icon: document.querySelector("#inventory-icon").value,
+    competency: document.querySelector("#inventory-competency").value,
+    allowsAttack: document.querySelector("#inventory-allows-attack").checked,
+    providesProtection: document.querySelector("#inventory-provides-protection").checked,
+    attackAbility: document.querySelector("#inventory-attack-ability").value,
+    range: document.querySelector("#inventory-range").value.trim(),
+    target: document.querySelector("#inventory-target").value.trim(),
+    damageType: document.querySelector("#inventory-damage-type").value.trim(),
+    damage: document.querySelector("#inventory-damage").value.trim(),
+    alternateDamage: document.querySelector("#inventory-alternate-damage").value.trim(),
+    versatile: document.querySelector("#inventory-versatile").value.trim(),
+    ammunition: document.querySelector("#inventory-ammunition").value.trim(),
+    critical: document.querySelector("#inventory-critical").value.trim(),
+    armorType: document.querySelector("#inventory-armor-type").value,
+    armorClass: document.querySelector("#inventory-armor-class").value === ""
+      ? null
+      : Number(document.querySelector("#inventory-armor-class").value),
+    dexterity: document.querySelector("#inventory-dexterity").value,
+    armorPenalty: document.querySelector("#inventory-armor-penalty").value,
+    speedPenalty: document.querySelector("#inventory-speed-penalty").value.trim(),
+    strength: document.querySelector("#inventory-strength").value.trim(),
+    price: document.querySelector("#inventory-price").value.trim(),
+    slot: document.querySelector("#inventory-slot").value.trim(),
+    location: document.querySelector("#inventory-location").value,
+    tags: document.querySelector("#inventory-tags").value.split(",").map(tag => tag.trim()).filter(Boolean),
+    rarity: document.querySelector("#inventory-rarity").value,
+    effect: document.querySelector("#inventory-effect").value.trim(),
+    requiresAttunement: document.querySelector("#inventory-attunement").checked
   };
 
   try {
@@ -966,17 +1157,51 @@ document.querySelector("#inventory-form").addEventListener("submit", event => {
       item
     ]);
     renderInventory();
+    document.querySelector("#inventory-dialog").close();
     resetInventoryForm();
     scheduleDraftSave();
-    setStatus(`"${name}" se ${editingInventoryId ? "actualizó" : "añadió"} al inventario.`);
+    setStatus(`"${name}" se ${wasEditing ? "actualizó" : "añadió"} al inventario.`);
   } catch (error) {
     setStatus(`No se pudo guardar el objeto: ${error.message}`, "error");
   }
 });
 
-document.querySelector("#inventory-cancel-edit").addEventListener("click", resetInventoryForm);
+document.querySelector("#new-inventory-item").addEventListener("click", openNewInventoryItem);
+document.querySelector("#inventory-cancel").addEventListener("click", () => {
+  document.querySelector("#inventory-dialog").close();
+  resetInventoryForm();
+});
+document.querySelector("#inventory-close").addEventListener("click", () => {
+  document.querySelector("#inventory-dialog").close();
+  resetInventoryForm();
+});
+document.querySelector("#inventory-dialog").addEventListener("cancel", resetInventoryForm);
+document.querySelector("#inventory-allows-attack").addEventListener("change", updateInventoryPropertyVisibility);
+document.querySelector("#inventory-provides-protection").addEventListener("change", updateInventoryPropertyVisibility);
+document.querySelector("#inventory-type").addEventListener("change", event => {
+  const type = event.currentTarget.value;
+  if (type === "weapon") {
+    document.querySelector("#inventory-allows-attack").checked = true;
+    document.querySelector("#inventory-icon").value = "⚔";
+  } else if (type === "armor") {
+    document.querySelector("#inventory-provides-protection").checked = true;
+    document.querySelector("#inventory-icon").value = "🛡";
+  } else if (!editingInventoryId) {
+    document.querySelector("#inventory-icon").value = type === "effect" ? "✦" : "◇";
+  }
+  updateInventoryPropertyVisibility();
+});
 document.querySelector("#inventory-list").addEventListener("click", handleInventoryListAction);
 document.querySelector("#sheet-inventory-list").addEventListener("click", handleInventoryListAction);
+document.querySelector("#sheet-tabs").addEventListener("click", event => {
+  if (!(event.target instanceof Element)) return;
+  const button = event.target.closest("[data-sheet-tab]");
+  if (button) setActiveSheetTab(button.dataset.sheetTab);
+});
+document.querySelector("#sheet-edit-equipment").addEventListener("click", () => {
+  setViewMode(false);
+  document.querySelector("#inventory-title").scrollIntoView({ behavior: "smooth", block: "start" });
+});
 
 document.querySelector("#theme-toggle").addEventListener("click", () => {
   const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -1428,7 +1653,7 @@ try {
 try {
   const savedTheme = localStorage.getItem(themeStorageKey);
   hasThemePreference = savedTheme === "dark" || savedTheme === "light";
-  const initialTheme = hasThemePreference ? savedTheme : systemThemeQuery.matches ? "dark" : "light";
+  const initialTheme = hasThemePreference ? savedTheme : "dark";
   setTheme(initialTheme, false);
 } catch (error) {
   setTheme(systemThemeQuery.matches ? "dark" : "light", false);
