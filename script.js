@@ -149,11 +149,9 @@ const racialTraitCatalog = {
   }
 };
 const fieldGroups = [
-  { title: "1. Información personal", description: "Con la opción de Tasha, puedes asignar cada aumento racial a una característica distinta.", fields: [
+  { title: "1. Información personal", description: "Los aumentos raciales configurables se encuentran en la sección Características.", fields: [
     ["nickname", "Apodo, si tiene uno"], ["age", "Edad"],
     ["race", "Raza"], ["subrace", "Subraza (obligatoria para elfo y enano)"],
-    ["racial-bonus-primary", "Bonificador racial"],
-    ["racial-bonus-secondary", "Bonificador de subraza"],
     ["custom-race", "Nombre de raza personalizada"], ["race-description", "Descripción breve de la raza"],
     ["pronouns", "Pronombres"], ["appearance", "¿Cómo es físicamente? ¿Tiene alguna marca o detalle distintivo?"],
     ["clothing", "¿Cómo suele vestir?"]
@@ -244,6 +242,8 @@ const cropZoom = document.querySelector("#crop-zoom");
 const cropZoomValue = document.querySelector("#crop-zoom-value");
 const deleteConfirmDialog = document.querySelector("#delete-confirm-dialog");
 const deleteConfirmTitle = document.querySelector("#delete-confirm-title");
+const racialBonusDialog = document.querySelector("#racial-bonus-dialog");
+const abilityBreakdownDialog = document.querySelector("#ability-breakdown-dialog");
 let pendingDeleteId = null;
 let cropSource = null;
 let cropBaseScale = 1;
@@ -316,6 +316,14 @@ function getRollBonus(abilityName, proficient) {
     (proficient ? getProficiencyBonus() : 0);
 }
 
+function populateRacialBonusOptions() {
+  for (const id of ["racial-bonus-primary", "racial-bonus-secondary"]) {
+    const select = document.querySelector(`#field-${id}`);
+    select.replaceChildren(new Option("Elige una característica", ""));
+    for (const ability of abilities) select.add(new Option(ability.name, ability.name));
+  }
+}
+
 function renderFields() {
   const container = document.querySelector("#character-fields");
   container.replaceChildren();
@@ -340,11 +348,7 @@ function renderFields() {
       const label = document.createElement("span");
       label.className = "field-label";
       label.textContent = labelText;
-      const input = document.createElement(
-        ["race", "subrace", "racial-bonus-primary", "racial-bonus-secondary"].includes(id)
-          ? "select"
-          : "textarea"
-      );
+      const input = document.createElement(id === "race" || id === "subrace" ? "select" : "textarea");
       input.id = `field-${id}`;
       input.dataset.characterField = id;
       if (id === "race") {
@@ -354,9 +358,6 @@ function renderFields() {
         input.add(new Option("Enano", "dwarf"));
       } else if (id === "subrace") {
         input.add(new Option("Elige una subraza", ""));
-      } else if (id.startsWith("racial-bonus-")) {
-        input.add(new Option("Elige una característica", ""));
-        for (const ability of abilities) input.add(new Option(ability.name, ability.name));
       } else {
         input.rows = 2;
         if (id === "custom-race") input.maxLength = 80;
@@ -369,6 +370,7 @@ function renderFields() {
     section.append(grid);
     container.append(section);
   }
+  populateRacialBonusOptions();
   document.querySelector("#field-race").addEventListener("change", () => {
     if (document.querySelector("#field-race").value !== "custom") {
       document.querySelector("#field-custom-race").value = "";
@@ -389,6 +391,7 @@ function renderFields() {
       renderAttributes();
       renderChecks();
       renderInventory();
+      scheduleDraftSave();
     });
   }
   updateRaceFields("", true);
@@ -446,6 +449,8 @@ function updateRaceFields(selectedSubrace, resetBonusTargets = false) {
   customRaceField.hidden = race !== "custom";
   const raceData = racialTraitCatalog[race];
   const subraceData = raceData?.subraces[subraceSelect.value];
+  document.querySelector("#edit-racial-bonuses").disabled =
+    !raceData?.abilityBonus && !subraceData?.abilityBonus;
   const bonusFields = [
     {
       id: "racial-bonus-primary",
@@ -493,7 +498,12 @@ function getRacialAbilityBonusEntries(fields) {
     const ability = abilities.some(item => item.name === selectedAbility)
       ? selectedAbility
       : bonus.defaultAbility;
-    entries.push({ source, amount: bonus.amount, ability });
+    entries.push({
+      source,
+      sourceName: source === "race" ? race.name : subrace.name,
+      amount: bonus.amount,
+      ability
+    });
   }
   return entries;
 }
@@ -833,6 +843,8 @@ function parseCharacterCode(code, { allowIncompleteRace = false } = {}) {
 
   const allowedFields = new Set([
     ...fieldGroups.flatMap(group => group.fields.map(([field]) => field)),
+    "racial-bonus-primary",
+    "racial-bonus-secondary",
     "species"
   ]);
   const rawFields = Object.fromEntries(
@@ -1003,6 +1015,49 @@ function renderSheetStats(container, entries, type) {
   }
 }
 
+function openAbilityBreakdown(abilityName) {
+  const baseScore = values[abilityName];
+  const racialBonuses = getRacialAbilityBonusEntries()
+    .filter(entry => entry.ability === abilityName);
+  const racialTotal = racialBonuses.reduce((total, entry) => total + entry.amount, 0);
+  const hasScore = baseScore >= 1;
+  const effectiveScore = hasScore ? baseScore + racialTotal : null;
+  document.querySelector("#ability-breakdown-title").textContent =
+    `${abilityName}: ${effectiveScore ?? "sin asignar"}`;
+
+  const list = document.querySelector("#ability-breakdown-list");
+  list.replaceChildren();
+  const addRow = (labelText, valueText, isTotal = false) => {
+    const row = document.createElement("div");
+    row.className = isTotal ? "ability-breakdown-row is-total" : "ability-breakdown-row";
+    const label = document.createElement("dt");
+    label.textContent = labelText;
+    const value = document.createElement("dd");
+    value.textContent = valueText;
+    row.append(label, value);
+    list.append(row);
+  };
+
+  addRow("Puntuación base", hasScore ? String(baseScore) : "Sin asignar");
+  if (racialBonuses.length) {
+    for (const entry of racialBonuses) {
+      const label = entry.source === "race"
+        ? `Aumento racial (${entry.sourceName})`
+        : `Aumento de subraza (${entry.sourceName})`;
+      addRow(label, formatModifier(entry.amount));
+    }
+  } else {
+    addRow("Aumentos raciales", "Ninguno asignado a esta característica");
+  }
+  addRow("Puntuación total", effectiveScore === null ? "Sin calcular" : String(effectiveScore), true);
+  addRow(
+    "Modificador para tiradas",
+    effectiveScore === null ? "Sin calcular" : formatModifier(abilityModifier(effectiveScore)),
+    true
+  );
+  abilityBreakdownDialog.showModal();
+}
+
 function renderCharacterSheet(character) {
   document.querySelector("#sheet-name").textContent = character.name || "Personaje sin nombre";
   const profileContainer = document.querySelector("#sheet-profile-image");
@@ -1021,17 +1076,23 @@ function renderCharacterSheet(character) {
   const racialBonuses = getRacialAbilityBonuses();
   for (const ability of abilities) {
     const stat = document.createElement("div");
-    stat.className = "sheet-stat";
-    const score = document.createElement("span");
+    stat.className = "sheet-stat sheet-stat-ability";
+    const name = document.createElement("span");
+    name.textContent = ability.name;
     const baseScore = values[ability.name];
     const racialBonus = racialBonuses[ability.name];
     const hasScore = baseScore >= 1;
     const effectiveScore = hasScore ? baseScore + racialBonus : 0;
-    score.textContent = `${ability.name} (${hasScore ? effectiveScore : "—"}${
-      racialBonus
-        ? `; base ${hasScore ? baseScore : "—"} ${formatModifier(racialBonus)} racial`
-        : ""
-    })`;
+    const score = document.createElement("button");
+    score.className = "sheet-score-details";
+    score.type = "button";
+    score.textContent = hasScore ? String(effectiveScore) : "—";
+    score.title = "Ver cómo se calcula esta característica";
+    score.setAttribute(
+      "aria-label",
+      `Ver el desglose de ${ability.name}: ${hasScore ? effectiveScore : "sin puntuación asignada"}`
+    );
+    score.addEventListener("click", () => openAbilityBreakdown(ability.name));
     const modifier = document.createElement("button");
     modifier.className = "sheet-roll-bonus";
     modifier.type = "button";
@@ -1044,7 +1105,7 @@ function renderCharacterSheet(character) {
         abilityModifier(effectiveScore)
       ));
     }
-    stat.append(score, modifier);
+    stat.append(name, score, modifier);
     attributeContainer.append(stat);
   }
   renderSheetStats(document.querySelector("#sheet-skills"), skills, "skill");
@@ -2235,6 +2296,9 @@ document.querySelector("#reset-values").addEventListener("click", () => {
 
 document.querySelector("#roll-attributes").addEventListener("click", rollAttributes);
 document.querySelector("#proficiency-bonus").addEventListener("input", renderChecks);
+document.querySelector("#edit-racial-bonuses").addEventListener("click", () => racialBonusDialog.showModal());
+document.querySelector("#close-racial-bonus-dialog").addEventListener("click", () => racialBonusDialog.close());
+document.querySelector("#close-ability-breakdown").addEventListener("click", () => abilityBreakdownDialog.close());
 
 renderFields();
 renderAttributes();

@@ -123,6 +123,8 @@ h1 {
   font-size: .9rem;
 }
 
+.attributes-heading { flex-wrap: wrap; }
+.section-heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .section-content { padding: 20px 22px; }
 
 .character-toolbar {
@@ -370,6 +372,28 @@ button:focus-visible,
 .confirm-content h2 { margin: 0; font-size: 1.5rem; font-weight: 500; overflow-wrap: anywhere; }
 .confirm-content > p:not(.eyebrow) { margin: 0; color: var(--muted); }
 .confirm-actions { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+.racial-bonus-dialog,
+.ability-breakdown-dialog {
+  width: min(calc(100% - 32px), 480px);
+  max-width: none;
+  max-height: min(86vh, 720px);
+  overflow-y: auto;
+}
+.racial-bonus-fields { display: grid; gap: 14px; }
+.racial-bonus-dialog .story-field { gap: 7px; }
+.racial-bonus-dialog .confirm-actions,
+.ability-breakdown-dialog .confirm-actions { justify-content: flex-end; }
+.ability-breakdown-list { display: grid; gap: 0; margin: 0; }
+.ability-breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+.ability-breakdown-row dt { color: var(--muted); }
+.ability-breakdown-row dd { margin: 0; font-weight: 700; text-align: right; }
+.ability-breakdown-row.is-total { font-weight: 700; }
 .button.confirm-no { border-color: var(--accent); background: #392f1e; color: #f4d396; }
 .button.confirm-no:hover:not(:disabled) { border-color: #edc776; background: #49391f; color: #ffe3a8; }
 .button.confirm-yes { border-color: #9c4c42; background: #3a211f; color: #ff9a87; }
@@ -658,7 +682,22 @@ button:focus-visible,
   padding: 10px 12px;
 }
 
+.sheet-stat-ability { grid-template-columns: minmax(0, 1fr) auto auto; gap: 5px; }
 .sheet-stat span { overflow-wrap: anywhere; color: var(--muted); }
+.sheet-score-details {
+  min-width: 28px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  padding: 3px 5px;
+  color: var(--text);
+  cursor: pointer;
+  font: 700 1rem system-ui, sans-serif;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.sheet-score-details:hover,
+.sheet-score-details:focus-visible { border-color: var(--accent); background: var(--panel-soft); }
 .sheet-roll-bonus {
   border: 1px solid transparent;
   border-radius: 6px;
@@ -724,6 +763,7 @@ button:focus-visible,
   .profile-image { grid-row: span 2; width: 104px; }
   .profile-card .image-help { align-self: start; }
   .section-heading { align-items: flex-start; padding: 16px; }
+  .section-heading-actions { width: 100%; justify-content: flex-start; }
   .section-heading h2 { font-size: 1.2rem; }
   .section-heading p { max-width: 220px; }
   .section-content { padding: 16px; }
@@ -1093,6 +1133,9 @@ body.sheet-open {
 .sheet-open .inventory-item-properties .inventory-property { border-color: #484848; background: #292929; }
 .sheet-open .sheet-story-card p,
 .sheet-open .sheet-stat span { color: #c7c7c7; }
+.sheet-open .sheet-score-details { color: #eee; }
+.sheet-open .sheet-score-details:hover,
+.sheet-open .sheet-score-details:focus-visible { border-color: #555; background: #303030; }
 .sheet-open .status { margin: 2px 0 0; }
 .sheet-open .button { border-color: #444; background: #292929; color: #eee; }
 .sheet-open .button.primary { border-color: #ad5638; background: #ad5638; color: white; }

@@ -196,12 +196,15 @@
     </section>
 
     <section class="section" aria-labelledby="attributes-title">
-      <div class="section-heading">
+      <div class="section-heading attributes-heading">
         <div>
         <h2 id="attributes-title">Características</h2>
-        <p>Tira 6d12 y asigna un resultado a cada característica. Modificador: ⌊(puntuación − 10) ÷ 2⌋.</p>
+        <p>Tira 6d12 y asigna un resultado a cada característica. Modificador: ⌊(puntuación − 10) ÷ 2⌋. En la ficha, haz clic en una puntuación para ver su desglose.</p>
         </div>
-      <button class="button primary" id="roll-attributes" type="button">Tirar 6d12</button>
+      <div class="section-heading-actions">
+        <button class="button" id="edit-racial-bonuses" type="button" disabled>Cambiar modificadores raciales</button>
+        <button class="button primary" id="roll-attributes" type="button">Tirar 6d12</button>
+      </div>
       </div>
     <div class="ability-grid" id="attributes-grid"></div>
     </section>
@@ -407,6 +410,37 @@
       <h2 id="dice-title">Lanzamiento de dado</h2>
       <p class="dice-total" id="dice-total" aria-live="polite">El dado está rodando...</p>
       <button class="button primary" id="dice-close" type="button" hidden>Continuar</button>
+    </div>
+  </dialog>
+  <dialog class="confirm-dialog racial-bonus-dialog" id="racial-bonus-dialog" aria-labelledby="racial-bonus-title" aria-describedby="racial-bonus-description">
+    <div class="confirm-content">
+      <p class="eyebrow">Personalización de Tasha</p>
+      <h2 id="racial-bonus-title">Cambiar aumentos raciales</h2>
+      <p id="racial-bonus-description">Asigna cada aumento a una característica distinta. Se aplican a las puntuaciones efectivas, las tiradas, la CA y la carga.</p>
+      <div class="racial-bonus-fields">
+        <label class="story-field" id="racial-bonus-primary-field" for="field-racial-bonus-primary">
+          <span class="field-label">Bonificador racial</span>
+          <select id="field-racial-bonus-primary" data-character-field="racial-bonus-primary" required></select>
+        </label>
+        <label class="story-field" id="racial-bonus-secondary-field" for="field-racial-bonus-secondary">
+          <span class="field-label">Bonificador de subraza</span>
+          <select id="field-racial-bonus-secondary" data-character-field="racial-bonus-secondary" required></select>
+        </label>
+      </div>
+      <div class="confirm-actions">
+        <button class="button" id="close-racial-bonus-dialog" type="button">Listo</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="confirm-dialog ability-breakdown-dialog" id="ability-breakdown-dialog" aria-labelledby="ability-breakdown-title" aria-describedby="ability-breakdown-explanation">
+    <div class="confirm-content">
+      <p class="eyebrow">Desglose de característica</p>
+      <h2 id="ability-breakdown-title"></h2>
+      <p id="ability-breakdown-explanation">La puntuación final suma la puntuación base y los aumentos raciales asignados.</p>
+      <dl class="ability-breakdown-list" id="ability-breakdown-list"></dl>
+      <div class="confirm-actions">
+        <button class="button" id="close-ability-breakdown" type="button">Cerrar</button>
+      </div>
     </div>
   </dialog>
   <dialog class="confirm-dialog" id="delete-confirm-dialog" aria-labelledby="delete-confirm-title" aria-describedby="delete-confirm-description">
