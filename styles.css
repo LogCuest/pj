@@ -894,6 +894,57 @@ button:focus-visible,
   .backup-actions { align-items: flex-start; flex-direction: column; }
 }
 
+.inventory-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.inventory-details-field,
+.inventory-form-actions { grid-column: 1 / -1; }
+.inventory-form-actions,
+.inventory-item-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.inventory-list { display: grid; gap: 10px; }
+.inventory-summary { margin: 0 0 14px; color: var(--muted); font-weight: 700; }
+.inventory-summary.over-capacity { color: var(--bad); }
+.inventory-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  padding: 12px 14px;
+}
+.sheet-inventory-list .inventory-item { grid-template-columns: 1fr; }
+.inventory-item-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.inventory-item-heading h4 { margin: 0; font-size: 1rem; font-weight: 500; }
+.inventory-type {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  color: var(--muted);
+  font: 700 .7rem system-ui, sans-serif;
+}
+.inventory-item-meta,
+.inventory-item-details,
+.inventory-empty { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+.inventory-item-details { white-space: pre-wrap; overflow-wrap: anywhere; }
+.inventory-item-action { min-height: 36px; }
+
+@media (max-width: 680px) {
+  .inventory-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inventory-item { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 420px) {
+  .inventory-form { grid-template-columns: 1fr; }
+}
+
 @media print {
   @page { margin: 12mm; }
 
@@ -914,6 +965,7 @@ button:focus-visible,
   .sheet-heading { padding: 0 0 10px; }
   .sheet-content { gap: 14px; padding: 0; }
   .sheet-block { break-inside: avoid-page; }
+  .inventory-item-actions { display: none; }
   .sheet-stat,
   .sheet-story-card,
   .sheet-hero-image,

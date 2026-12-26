@@ -99,10 +99,60 @@
           </div>
           <div class="sheet-stat-grid" id="sheet-saves"></div>
         </section>
+        <section class="sheet-block" aria-labelledby="sheet-inventory-title">
+          <div class="sheet-block-heading">
+            <h3 id="sheet-inventory-title">Inventario</h3>
+            <p class="inventory-summary" id="sheet-inventory-summary"></p>
+          </div>
+          <div class="inventory-list" id="sheet-inventory-list"></div>
+        </section>
         <section class="sheet-block" aria-labelledby="sheet-image-title">
           <div class="sheet-block-heading">
             <h3 id="sheet-image-title">Personaje</h3>
-          </div>
+          <section class="section" aria-labelledby="inventory-title">
+            <div class="section-heading">
+              <div>
+                <h2 id="inventory-title">Inventario</h2>
+                <p>El peso se registra en libras (lbs). Tu capacidad de carga es Fuerza × 15.</p>
+              </div>
+            </div>
+            <div class="section-content">
+              <p class="inventory-summary" id="inventory-summary" aria-live="polite"></p>
+              <form class="inventory-form" id="inventory-form">
+                <label class="field" for="inventory-name">
+                  Nombre del objeto
+                  <input id="inventory-name" type="text" maxlength="80" required>
+                </label>
+                <label class="field" for="inventory-type">
+                  Tipo
+                  <select id="inventory-type" class="character-select" required>
+                    <option value="armor">Armadura</option>
+                    <option value="equipment">Equipo</option>
+                    <option value="item">Objeto normal</option>
+                    <option value="effect">Objeto con efecto</option>
+                    <option value="weapon">Arma</option>
+                  </select>
+                </label>
+                <label class="field" for="inventory-weight">
+                  Peso por unidad (lbs)
+                  <input id="inventory-weight" type="number" min="0" step="0.1" required>
+                </label>
+                <label class="field" for="inventory-quantity">
+                  Cantidad
+                  <input id="inventory-quantity" type="number" min="1" step="1" value="1" required>
+                </label>
+                <label class="field inventory-details-field" for="inventory-details">
+                  Efecto o descripción
+                  <textarea id="inventory-details" maxlength="1000" rows="2" placeholder="Daño, defensa, propiedades, efecto mágico u otras notas"></textarea>
+                </label>
+                <div class="inventory-form-actions">
+                  <button class="button primary" id="inventory-submit" type="submit">Añadir al inventario</button>
+                  <button class="button" id="inventory-cancel-edit" type="button" hidden>Cancelar edición</button>
+                </div>
+              </form>
+              <div class="inventory-list" id="inventory-list" aria-live="polite"></div>
+            </div>
+          </section>
           <div class="sheet-hero-image" id="sheet-image"></div>
         </section>
         <section class="sheet-block" aria-labelledby="sheet-story-title">
@@ -197,6 +247,7 @@
       </div>
     </div>
     </section>
+    </div>
 
     <footer class="actions">
     <p class="ready" aria-live="polite">Ficha nivel 0 lista para completar.</p>

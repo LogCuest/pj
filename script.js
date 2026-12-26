@@ -6,6 +6,13 @@ const abilities = [
   { name: "Sabiduría", code: "SAB" },
   { name: "Carisma", code: "CAR" }
 ];
+const inventoryTypeLabels = {
+  armor: "Armadura",
+  equipment: "Equipo",
+  item: "Objeto normal",
+  effect: "Objeto con efecto",
+  weapon: "Arma"
+};
 const skills = [
   { name: "Acrobacias", ability: "Destreza" },
   { name: "Arcanismo", ability: "Inteligencia" },
@@ -69,10 +76,10 @@ const fieldGroups = [
     ["story", "Escribe un párrafo corto sobre tu vida antes de la aventura."],
     ["winter-promise", "Completa: Soy... y este invierno debo..."]
   ] },
-  { title: "Datos de juego y equipo", description: "Completa estos datos con ayuda del DM. Tu personaje comienza en nivel 0 y sin clase.", fields: [
+  { title: "Datos de juego y notas", description: "Completa estos datos con ayuda del DM. Tu personaje comienza en nivel 0 y sin clase. Registra el equipo con peso en la sección Inventario.", fields: [
     ["game-stats", "Puntos de golpe, clase de armadura, velocidad y otros datos"],
     ["languages-tools", "Habilidades, herramientas, idiomas y rasgos autorizados"],
-    ["equipment", "Pertenencias y equipo inicial acordados con el DM"],
+    ["equipment", "Notas adicionales de equipo"],
     ["adventure-notes", "Personas, lugares, pistas, secretos, deudas, promesas y otras notas"]
   ] }
 ];
@@ -91,6 +98,8 @@ let draftCharacterId = null;
 let draftSaveTimer = null;
 let profileImage = "";
 let largeImage = "";
+let inventoryItems = [];
+let editingInventoryId = null;
 
 const nameInput = document.querySelector("#character-name");
 const profilePreview = document.querySelector("#profile-preview");
@@ -246,6 +255,7 @@ function renderAttributes() {
         const modifier = row.querySelector(".ability-modifier");
         modifier.textContent = formatModifier(abilityModifier(score));
         renderChecks();
+        renderInventory();
       }
     });
     input.addEventListener("change", () => {
@@ -320,6 +330,7 @@ function rollAttributes() {
     });
     renderAttributes();
     renderChecks();
+    renderInventory();
     scheduleDraftSave();
     diceTotal.textContent = `${dieValues.join(", ")} — asignados en orden; puedes cambiar cada puntuación`;
   });
@@ -366,6 +377,52 @@ function createCharacterCode(character) {
     version: 1,
     character
   }))}`;
+}
+
+function normalizeInventory(items) {
+  if (items === undefined) return [];
+  if (!Array.isArray(items)) {
+    throw new Error("El inventario de la ficha no tiene un formato válido.");
+  }
+
+  const ids = new Set();
+  let totalWeight = 0;
+  return items.map(item => {
+    if (
+      !item ||
+      typeof item !== "object" ||
+      typeof item.id !== "string" ||
+      !item.id ||
+      typeof item.name !== "string" ||
+      !item.name.trim() ||
+      item.name.length > 80 ||
+      !Object.prototype.hasOwnProperty.call(inventoryTypeLabels, item.type) ||
+      !Number.isFinite(item.weight) ||
+      item.weight < 0 ||
+      !Number.isInteger(item.quantity) ||
+      item.quantity < 1 ||
+      typeof (item.details ?? "") !== "string" ||
+      (item.details ?? "").length > 1000 ||
+      ids.has(item.id)
+    ) {
+      throw new Error("La ficha contiene un objeto de inventario no válido.");
+    }
+
+    const itemWeight = item.weight * item.quantity;
+    totalWeight += itemWeight;
+    if (!Number.isFinite(itemWeight) || !Number.isFinite(totalWeight)) {
+      throw new Error("El peso total del inventario no es válido.");
+    }
+    ids.add(item.id);
+    return {
+      id: item.id,
+      name: item.name.trim(),
+      type: item.type,
+      weight: item.weight,
+      quantity: item.quantity,
+      details: item.details ?? ""
+    };
+  });
 }
 
 function parseCharacterCode(code) {
@@ -415,12 +472,14 @@ function parseCharacterCode(code) {
     }
     return value;
   };
+  const inventory = normalizeInventory(character.inventory);
   const imported = {
     id: character.id,
     name: character.name,
     profileImage: image(character.profileImage || ""),
     largeImage: image(character.largeImage || ""),
     fields,
+    inventory,
     abilityScores: Object.fromEntries(abilities.map(({ name }) => {
       const score = character.abilityScores[name];
       return [name, Number.isInteger(score) && score >= 1 && score <= 12 ? score : 0];
@@ -609,6 +668,129 @@ function renderCharacterSheet(character) {
       storyContainer.append(article);
     }
   }
+  renderInventory();
+}
+
+function getInventoryWeight() {
+  return inventoryItems.reduce((total, item) => total + item.weight * item.quantity, 0);
+}
+
+function formatWeight(weight) {
+  return new Intl.NumberFormat("es", { maximumFractionDigits: 2 }).format(weight);
+}
+
+function updateInventorySummary(element) {
+  const totalWeight = getInventoryWeight();
+  const capacity = (values.Fuerza || 0) * 15;
+  const overloaded = totalWeight > capacity;
+  element.textContent = `Carga: ${formatWeight(totalWeight)} / ${formatWeight(capacity)} lbs (Fuerza × 15)${
+    overloaded ? ` — Excedes el límite por ${formatWeight(totalWeight - capacity)} lbs.` : ""
+  }`;
+  element.classList.toggle("over-capacity", overloaded);
+}
+
+function renderInventoryList(container, editable = true) {
+  container.replaceChildren();
+  if (!inventoryItems.length) {
+    const emptyMessage = document.createElement("p");
+    emptyMessage.className = "inventory-empty";
+    emptyMessage.textContent = "Todavía no hay objetos en el inventario.";
+    container.append(emptyMessage);
+    return;
+  }
+
+  for (const item of inventoryItems) {
+    const article = document.createElement("article");
+    article.className = "inventory-item";
+    const content = document.createElement("div");
+    content.className = "inventory-item-content";
+    const heading = document.createElement("div");
+    heading.className = "inventory-item-heading";
+    const name = document.createElement("h4");
+    name.textContent = item.name;
+    const type = document.createElement("span");
+    type.className = "inventory-type";
+    type.textContent = inventoryTypeLabels[item.type];
+    heading.append(name, type);
+
+    const meta = document.createElement("p");
+    meta.className = "inventory-item-meta";
+    meta.textContent = `${item.quantity} × ${formatWeight(item.weight)} lbs c/u · Total: ${
+      formatWeight(item.weight * item.quantity)
+    } lbs`;
+    content.append(heading, meta);
+    if (item.details) {
+      const details = document.createElement("p");
+      details.className = "inventory-item-details";
+      details.textContent = item.details;
+      content.append(details);
+    }
+
+    article.append(content);
+    if (editable) {
+      const actions = document.createElement("div");
+      actions.className = "inventory-item-actions";
+      for (const [action, label] of [["edit", "Editar"], ["delete", "Eliminar"]]) {
+        const button = document.createElement("button");
+        button.className = "button inventory-item-action";
+        button.type = "button";
+        button.dataset.inventoryAction = action;
+        button.dataset.inventoryId = item.id;
+        button.textContent = label;
+        button.setAttribute("aria-label", `${label} ${item.name}`);
+        actions.append(button);
+      }
+      article.append(actions);
+    }
+    container.append(article);
+  }
+}
+
+function renderInventory() {
+  renderInventoryList(document.querySelector("#inventory-list"));
+  renderInventoryList(document.querySelector("#sheet-inventory-list"), false);
+  updateInventorySummary(document.querySelector("#inventory-summary"));
+  updateInventorySummary(document.querySelector("#sheet-inventory-summary"));
+}
+
+function resetInventoryForm() {
+  document.querySelector("#inventory-form").reset();
+  document.querySelector("#inventory-quantity").value = "1";
+  editingInventoryId = null;
+  document.querySelector("#inventory-submit").textContent = "Añadir al inventario";
+  document.querySelector("#inventory-cancel-edit").hidden = true;
+}
+
+function editInventoryItem(item) {
+  document.querySelector("#inventory-name").value = item.name;
+  document.querySelector("#inventory-type").value = item.type;
+  document.querySelector("#inventory-weight").value = item.weight;
+  document.querySelector("#inventory-quantity").value = item.quantity;
+  document.querySelector("#inventory-details").value = item.details;
+  editingInventoryId = item.id;
+  document.querySelector("#inventory-submit").textContent = "Guardar cambios";
+  document.querySelector("#inventory-cancel-edit").hidden = false;
+  document.querySelector("#inventory-name").focus();
+}
+
+function handleInventoryListAction(event) {
+  if (!(event.target instanceof Element)) return;
+  const button = event.target.closest("button[data-inventory-action]");
+  if (!button) return;
+  const item = inventoryItems.find(entry => entry.id === button.dataset.inventoryId);
+  if (!item) return;
+
+  if (button.dataset.inventoryAction === "edit") {
+    editInventoryItem(item);
+    return;
+  }
+  if (button.dataset.inventoryAction === "delete") {
+    inventoryItems = inventoryItems.filter(entry => entry.id !== item.id);
+    if (editingInventoryId === item.id) resetInventoryForm();
+    renderInventory();
+    scheduleDraftSave();
+    setStatus(`Se eliminó "${item.name}" del inventario.`);
+  }
 }
 
 function renderImage(container, data, placeholder, altText) {
@@ -641,6 +823,7 @@ function characterData(id = currentCharacterId || draftCharacterId || crypto.ran
     profileImage,
     largeImage,
     fields,
+    inventory: normalizeInventory(inventoryItems),
     abilityScores: { ...values },
     skillProficiencies: { ...skillProficiencies },
     saveProficiencies: { ...saveProficiencies },
@@ -663,6 +846,7 @@ function loadCharacter(character, preserveDraft = false) {
   for (const skill of skills) {
     skillProficiencies[skill.name] = Boolean(character.skillProficiencies?.[skill.name]);
   }
+  inventoryItems = normalizeInventory(character.inventory);
   document.querySelector("#proficiency-bonus").value = Math.max(
     0,
     Math.min(9, Number(character.proficiencyBonus) || 0)
@@ -701,6 +885,8 @@ function resetForm() {
   for (const skill of skills) {
     skillProficiencies[skill.name] = false;
   }
+  inventoryItems = [];
+  resetInventoryForm();
   document.querySelector("#proficiency-bonus").value = "0";
   renderAttributes();
   renderChecks();
@@ -709,6 +895,7 @@ function resetForm() {
   document.querySelector("#profile-file").value = "";
   document.querySelector("#large-file").value = "";
   setImages();
+  renderInventory();
   refreshSavedCharacters("");
   return draftError;
 }
@@ -760,6 +947,36 @@ function restoreDraft() {
 
 characterEditor.addEventListener("input", scheduleDraftSave);
 characterEditor.addEventListener("change", scheduleDraftSave);
+
+document.querySelector("#inventory-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const name = document.querySelector("#inventory-name").value.trim();
+  const item = {
+    id: editingInventoryId || crypto.randomUUID(),
+    name,
+    type: document.querySelector("#inventory-type").value,
+    weight: Number(document.querySelector("#inventory-weight").value),
+    quantity: Number(document.querySelector("#inventory-quantity").value),
+    details: document.querySelector("#inventory-details").value.trim()
+  };
+
+  try {
+    inventoryItems = normalizeInventory([
+      ...inventoryItems.filter(entry => entry.id !== item.id),
+      item
+    ]);
+    renderInventory();
+    resetInventoryForm();
+    scheduleDraftSave();
+    setStatus(`"${name}" se ${editingInventoryId ? "actualizó" : "añadió"} al inventario.`);
+  } catch (error) {
+    setStatus(`No se pudo guardar el objeto: ${error.message}`, "error");
+  }
+});
+
+document.querySelector("#inventory-cancel-edit").addEventListener("click", resetInventoryForm);
+document.querySelector("#inventory-list").addEventListener("click", handleInventoryListAction);
+document.querySelector("#sheet-inventory-list").addEventListener("click", handleInventoryListAction);
 
 document.querySelector("#theme-toggle").addEventListener("click", () => {
   const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -1190,6 +1407,7 @@ document.querySelector("#reset-values").addEventListener("click", () => {
   document.querySelector("#proficiency-bonus").value = "0";
   renderAttributes();
   renderChecks();
+  renderInventory();
   scheduleDraftSave();
   setStatus("Se reiniciaron las características y competencias. Guarda para conservar los cambios.");
 });
@@ -1200,6 +1418,7 @@ document.querySelector("#proficiency-bonus").addEventListener("input", renderChe
 renderFields();
 renderAttributes();
 renderChecks();
+renderInventory();
 
 try {
   refreshSavedCharacters("");
