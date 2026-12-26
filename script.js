@@ -33,9 +33,52 @@ const skills = [
   { name: "Supervivencia", ability: "Sabiduría" },
   { name: "Trato con animales", ability: "Sabiduría" }
 ];
+const raceSubraces = {
+  elf: [
+    { value: "high-elf", label: "Alto elfo (2014)" },
+    { value: "wood-elf", label: "Elfo de los bosques (2014)" },
+    { value: "drow", label: "Elfo oscuro / drow (2014)" }
+  ],
+  dwarf: [
+    { value: "hill-dwarf", label: "Enano de las colinas (2014)" },
+    { value: "mountain-dwarf", label: "Enano de las montañas (2014)" },
+    { value: "duergar", label: "Duergar" }
+  ]
+};
+const racialTraitSummaries = {
+  "high-elf": [
+    "Rasgos élficos comunes: visión en oscuridad de 60 pies, competencia en Percepción, resistencia a ser hechizado y trance de cuatro horas.",
+    "Aumentos de referencia: Destreza +2 e Inteligencia +1. Recibe un truco de mago, entrenamiento con armas élficas y un idioma adicional."
+  ],
+  "wood-elf": [
+    "Rasgos élficos comunes: visión en oscuridad de 60 pies, competencia en Percepción, resistencia a ser hechizado y trance de cuatro horas.",
+    "Aumentos de referencia: Destreza +2 y Sabiduría +1. Velocidad de 35 pies, entrenamiento con armas élficas y facilidad para ocultarse entre elementos naturales."
+  ],
+  drow: [
+    "Rasgos élficos comunes: visión en oscuridad de 60 pies, competencia en Percepción, resistencia a ser hechizado y trance de cuatro horas.",
+    "Aumentos de referencia: Destreza +2 y Carisma +1. Visión en oscuridad ampliada, sensibilidad a la luz solar, entrenamiento con armas drow y magia innata que progresa con el nivel."
+  ],
+  "hill-dwarf": [
+    "Rasgos enanos comunes: Constitución +2, visión en oscuridad de 60 pies, resistencia al veneno, entrenamiento con armas enanas y una herramienta artesanal a elección.",
+    "Conocimiento pétreo mejora las pruebas de Historia sobre obras de piedra; velocidad de 25 pies sin penalización por armadura pesada.",
+    "Aumento de referencia: Sabiduría +1 y un punto de golpe máximo adicional por nivel."
+  ],
+  "mountain-dwarf": [
+    "Rasgos enanos comunes: Constitución +2, visión en oscuridad de 60 pies, resistencia al veneno, entrenamiento con armas enanas y una herramienta artesanal a elección.",
+    "Conocimiento pétreo mejora las pruebas de Historia sobre obras de piedra; velocidad de 25 pies sin penalización por armadura pesada.",
+    "Aumento de referencia: Fuerza +2 y entrenamiento con armaduras ligeras y medias."
+  ],
+  duergar: [
+    "Rasgos enanos comunes: Constitución +2, visión en oscuridad de 60 pies, resistencia al veneno, entrenamiento con armas enanas y una herramienta artesanal a elección.",
+    "Aumento de referencia: Fuerza +1. Visión en oscuridad de 120 pies y ventaja contra ilusiones, hechizado y paralizado.",
+    "Sensibilidad a la luz solar; magia innata para agrandarse o reducirse y, a niveles superiores, volverse invisible."
+  ]
+};
 const fieldGroups = [
   { title: "1. Información personal", fields: [
-    ["nickname", "Apodo, si tiene uno"], ["age", "Edad"], ["species", "Especie o raza"],
+    ["nickname", "Apodo, si tiene uno"], ["age", "Edad"],
+    ["race", "Raza"], ["subrace", "Subraza (obligatoria para elfo y enano)"],
+    ["custom-race", "Nombre de raza personalizada"],
     ["pronouns", "Pronombres"], ["appearance", "¿Cómo es físicamente? ¿Tiene alguna marca o detalle distintivo?"],
     ["clothing", "¿Cómo suele vestir?"]
   ] },
@@ -220,16 +263,73 @@ function renderFields() {
       const label = document.createElement("span");
       label.className = "field-label";
       label.textContent = labelText;
-      const input = document.createElement("textarea");
+      const input = document.createElement(id === "race" || id === "subrace" ? "select" : "textarea");
       input.id = `field-${id}`;
       input.dataset.characterField = id;
-      input.rows = 2;
+      if (id === "race") {
+        input.add(new Option("Elige una raza", ""));
+        input.add(new Option("Personalizada", "custom"));
+        input.add(new Option("Elfo", "elf"));
+        input.add(new Option("Enano", "dwarf"));
+      } else if (id === "subrace") {
+        input.add(new Option("Elige una subraza", ""));
+      } else {
+        input.rows = 2;
+        if (id === "custom-race") input.maxLength = 80;
+      }
       field.append(label, input);
       grid.append(field);
     }
     section.append(grid);
     container.append(section);
   }
+  document.querySelector("#field-race").addEventListener("change", () => {
+    if (document.querySelector("#field-race").value !== "custom") {
+      document.querySelector("#field-custom-race").value = "";
+    }
+    updateRaceFields("");
+  });
+  updateRaceFields("");
+}
+
+function normalizeRaceFields(fields = {}) {
+  const normalized = { ...fields };
+  const legacySpecies = typeof normalized.species === "string" ? normalized.species.trim() : "";
+  if (!["", "custom", "elf", "dwarf"].includes(normalized.race || "")) {
+    normalized["custom-race"] ||= normalized.race;
+    normalized.race = "custom";
+  } else if (!normalized.race && legacySpecies) {
+    normalized.race = "custom";
+    normalized["custom-race"] ||= legacySpecies;
+  }
+  if (!raceSubraces[normalized.race]?.some(option => option.value === normalized.subrace)) {
+    normalized.subrace = "";
+  }
+  return normalized;
+}
+
+function isRaceSelectionValid(fields) {
+  const normalized = normalizeRaceFields(fields);
+  if (normalized.race === "custom") return Boolean(normalized["custom-race"]?.trim());
+  if (raceSubraces[normalized.race]) return Boolean(normalized.subrace);
+  return !normalized.subrace;
+}
+
+function updateRaceFields(selectedSubrace) {
+  const race = document.querySelector("#field-race").value;
+  const subraceSelect = document.querySelector("#field-subrace");
+  const subraceField = subraceSelect.closest(".story-field");
+  const customRace = document.querySelector("#field-custom-race");
+  const customRaceField = customRace.closest(".story-field");
+  const options = raceSubraces[race] || [];
+  const currentValue = selectedSubrace ?? subraceSelect.value;
+  subraceSelect.replaceChildren(new Option("Elige una subraza", ""));
+  for (const option of options) subraceSelect.add(new Option(option.label, option.value));
+  subraceSelect.value = options.some(option => option.value === currentValue) ? currentValue : "";
+  subraceSelect.required = options.length > 0;
+  subraceField.hidden = options.length === 0;
+  customRace.required = race === "custom";
+  customRaceField.hidden = race !== "custom";
 }
 
 function renderAttributes() {
@@ -524,11 +624,19 @@ function parseCharacterCode(code) {
     throw new Error("El código no contiene una ficha válida.");
   }
 
-  const allowedFields = new Set(fieldGroups.flatMap(group => group.fields.map(([field]) => field)));
-  const fields = Object.fromEntries(
+  const allowedFields = new Set([
+    ...fieldGroups.flatMap(group => group.fields.map(([field]) => field)),
+    "species"
+  ]);
+  const rawFields = Object.fromEntries(
     Object.entries(character.fields)
       .filter(([field, value]) => allowedFields.has(field) && typeof value === "string")
   );
+  const fields = normalizeRaceFields(rawFields);
+  if (!isRaceSelectionValid(fields)) {
+    throw new Error("El código debe incluir una subraza válida para elfo o enano.");
+  }
+  delete fields.species;
   const image = value => {
     if (value === "") return "";
     if (typeof value !== "string" || !/^data:image\/(?:jpeg|png|webp);base64,/i.test(value)) {
@@ -725,10 +833,41 @@ function renderCharacterSheet(character) {
   renderSheetStats(document.querySelector("#sheet-saves"), abilities, "save");
   renderSheetAttacks();
   renderSheetArmorClass(attributeContainer);
+  const raceFields = normalizeRaceFields(character.fields);
+  const raceName = raceFields.race === "elf"
+    ? "Elfo"
+    : raceFields.race === "dwarf"
+      ? "Enano"
+      : raceFields.race === "custom"
+        ? raceFields["custom-race"] || "Raza personalizada"
+        : "Raza sin definir";
+  const subrace = (raceSubraces[raceFields.race] || [])
+    .find(option => option.value === raceFields.subrace);
   document.querySelector("#sheet-race-name").textContent =
-    character.fields?.species?.trim() || "Raza sin definir";
-  document.querySelector("#sheet-racial-traits").textContent =
-    character.fields?.["racial-traits"]?.trim() || "Todavía no se han registrado rasgos.";
+    subrace ? `${raceName} — ${subrace.label}` : raceName;
+  const traitsContainer = document.querySelector("#sheet-racial-traits");
+  traitsContainer.replaceChildren();
+  const traits = racialTraitSummaries[raceFields.subrace] || [];
+  for (const summary of traits) {
+    const trait = document.createElement("p");
+    trait.textContent = summary;
+    traitsContainer.append(trait);
+  }
+  const customTraits = raceFields["racial-traits"]?.trim();
+  if (customTraits) {
+    const notes = document.createElement("p");
+    notes.className = "sheet-trait-player-notes";
+    notes.textContent = `Notas del jugador: ${customTraits}`;
+    traitsContainer.append(notes);
+  }
+  if (!traits.length && !customTraits) {
+    traitsContainer.textContent = "Todavía no se han registrado rasgos.";
+  }
+  const ruleNote = document.createElement("p");
+  ruleNote.className = "sheet-trait-note";
+  ruleNote.textContent =
+    "Los aumentos de característica se muestran como referencia y no se aplican automáticamente a las puntuaciones 1–12 de esta ficha.";
+  traitsContainer.append(ruleNote);
 
   const imageContainer = document.querySelector("#sheet-image");
   imageContainer.replaceChildren();
@@ -746,6 +885,7 @@ function renderCharacterSheet(character) {
   storyContainer.replaceChildren();
   for (const group of fieldGroups) {
     for (const [field, label] of group.fields) {
+      if (["race", "subrace", "custom-race", "racial-traits"].includes(field)) continue;
       const article = document.createElement("article");
       article.className = "sheet-story-card";
       const heading = document.createElement("h4");
@@ -1097,6 +1237,24 @@ function characterData(id = currentCharacterId || draftCharacterId || crypto.ran
   };
 }
 
+function validateRaceFieldsInEditor() {
+  const fields = Object.fromEntries(
+    [...document.querySelectorAll("[data-character-field]")].map(input => [
+      input.dataset.characterField,
+      input.value
+    ])
+  );
+  if (isRaceSelectionValid(fields)) return true;
+  if (fields.race === "custom") {
+    setStatus("Escribe el nombre de la raza personalizada.", "error");
+    document.querySelector("#field-custom-race").focus();
+  } else {
+    setStatus("Elige una subraza para continuar.", "error");
+    document.querySelector("#field-subrace").focus();
+  }
+  return false;
+}
+
 function persistCurrentCharacter() {
   if (!currentCharacterId) {
     throw new Error("No hay un personaje guardado para actualizar.");
@@ -1117,9 +1275,11 @@ function persistCurrentCharacter() {
 function loadCharacter(character, preserveDraft = false) {
   const draftError = preserveDraft ? "" : clearDraft();
   nameInput.value = character.name || "";
+  const fields = normalizeRaceFields(character.fields);
   for (const input of document.querySelectorAll("[data-character-field]")) {
-    input.value = character.fields?.[input.dataset.characterField] || "";
+    input.value = fields[input.dataset.characterField] || "";
   }
+  updateRaceFields(fields.subrace || "");
   for (const ability of abilities) {
     const score = character.abilityScores?.[ability.name];
     values[ability.name] = Number.isInteger(score) && score >= 1 && score <= 12 ? score : 0;
@@ -1161,6 +1321,7 @@ function resetForm() {
   for (const input of document.querySelectorAll("[data-character-field]")) {
     input.value = "";
   }
+  updateRaceFields("");
   for (const ability of abilities) {
     values[ability.name] = 0;
     saveProficiencies[ability.name] = false;
@@ -1332,8 +1493,8 @@ document.querySelector("#sheet-tabs").addEventListener("click", event => {
 document.querySelector("#sheet-edit-traits").addEventListener("click", () => {
   setViewMode(false);
   updateCharacterCode(null);
-  document.querySelector("#field-racial-traits").scrollIntoView({ behavior: "smooth", block: "center" });
-  document.querySelector("#field-racial-traits").focus();
+  document.querySelector("#field-race").scrollIntoView({ behavior: "smooth", block: "center" });
+  document.querySelector("#field-race").focus();
 });
 
 document.querySelector("#theme-toggle").addEventListener("click", () => {
@@ -1631,6 +1792,7 @@ document.querySelector("#save-character").addEventListener("click", () => {
     nameInput.focus();
     return;
   }
+  if (!validateRaceFieldsInEditor()) return;
 
   try {
     const characters = getCharacters();

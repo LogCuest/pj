@@ -766,6 +766,16 @@ button:focus-visible,
   background: var(--panel);
   color: var(--text);
 }
+.story-field select {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 10px 12px;
+  font: 1rem Georgia, "Times New Roman", serif;
+}
 .crow-field-group:last-child .story-field textarea { min-height: 110px; }
 .ability-grid {
   display: grid;
@@ -1046,6 +1056,9 @@ body.sheet-open {
 .sheet-traits-card .sheet-block-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .sheet-traits-card h4 { margin: 12px 0; color: #e18c69; font-size: 1rem; font-weight: 500; }
 .sheet-traits-copy { color: #c7c7c7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sheet-traits-copy p { margin: 8px 0; }
+.sheet-traits-copy .sheet-trait-note { border-top: 1px solid #3b3b3b; padding-top: 10px; color: #999; font-size: .78rem; }
+.sheet-traits-copy .sheet-trait-player-notes { color: #e18c69; }
 .sheet-dashboard-skills .sheet-stat {
   min-height: 35px;
   border-width: 0 0 1px;
