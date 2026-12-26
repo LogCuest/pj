@@ -45,40 +45,109 @@ const raceSubraces = {
     { value: "duergar", label: "Duergar" }
   ]
 };
-const racialTraitSummaries = {
-  "high-elf": [
-    "Rasgos élficos comunes: visión en oscuridad de 60 pies, competencia en Percepción, resistencia a ser hechizado y trance de cuatro horas.",
-    "Aumentos de referencia: Destreza +2 e Inteligencia +1. Recibe un truco de mago, entrenamiento con armas élficas y un idioma adicional."
-  ],
-  "wood-elf": [
-    "Rasgos élficos comunes: visión en oscuridad de 60 pies, competencia en Percepción, resistencia a ser hechizado y trance de cuatro horas.",
-    "Aumentos de referencia: Destreza +2 y Sabiduría +1. Velocidad de 35 pies, entrenamiento con armas élficas y facilidad para ocultarse entre elementos naturales."
-  ],
-  drow: [
-    "Rasgos élficos comunes: visión en oscuridad de 60 pies, competencia en Percepción, resistencia a ser hechizado y trance de cuatro horas.",
-    "Aumentos de referencia: Destreza +2 y Carisma +1. Visión en oscuridad ampliada, sensibilidad a la luz solar, entrenamiento con armas drow y magia innata que progresa con el nivel."
-  ],
-  "hill-dwarf": [
-    "Rasgos enanos comunes: Constitución +2, visión en oscuridad de 60 pies, resistencia al veneno, entrenamiento con armas enanas y una herramienta artesanal a elección.",
-    "Conocimiento pétreo mejora las pruebas de Historia sobre obras de piedra; velocidad de 25 pies sin penalización por armadura pesada.",
-    "Aumento de referencia: Sabiduría +1 y un punto de golpe máximo adicional por nivel."
-  ],
-  "mountain-dwarf": [
-    "Rasgos enanos comunes: Constitución +2, visión en oscuridad de 60 pies, resistencia al veneno, entrenamiento con armas enanas y una herramienta artesanal a elección.",
-    "Conocimiento pétreo mejora las pruebas de Historia sobre obras de piedra; velocidad de 25 pies sin penalización por armadura pesada.",
-    "Aumento de referencia: Fuerza +2 y entrenamiento con armaduras ligeras y medias."
-  ],
-  duergar: [
-    "Rasgos enanos comunes: Constitución +2, visión en oscuridad de 60 pies, resistencia al veneno, entrenamiento con armas enanas y una herramienta artesanal a elección.",
-    "Aumento de referencia: Fuerza +1. Visión en oscuridad de 120 pies y ventaja contra ilusiones, hechizado y paralizado.",
-    "Sensibilidad a la luz solar; magia innata para agrandarse o reducirse y, a niveles superiores, volverse invisible."
-  ]
+const racialTraitCatalog = {
+  elf: {
+    name: "Elfo",
+    icon: "✦",
+    traits: [
+      { name: "Visión en la oscuridad", description: "Alcance de 60 pies; en oscuridad completa percibes tonos grises." },
+      { name: "Linaje feérico", description: "Ventaja para resistir el estado hechizado; la magia no puede dormirte." },
+      { name: "Trance", description: "Meditas durante cuatro horas para obtener el beneficio de un descanso largo." },
+      { name: "Idiomas", description: "Común y élfico." }
+    ],
+    modifiers: ["Destreza +2", "Competencia: Percepción"],
+    subraces: {
+      "high-elf": {
+        name: "Alto elfo",
+        overview: "Una tradición de estudio arcano que combina curiosidad mágica con conocimientos diversos.",
+        traits: [
+          { name: "Velocidad", description: "30 pies." },
+          { name: "Truco", description: "Elige un truco de mago; se lanza usando Inteligencia." },
+          { name: "Idioma adicional", description: "Elige un idioma que puedas hablar, leer y escribir." }
+        ],
+        modifiers: [
+          "Inteligencia +1",
+          "Competencias: arco corto, espada corta, espada larga y arco largo"
+        ]
+      },
+      "wood-elf": {
+        name: "Elfo de los bosques",
+        overview: "Una subraza ágil y perceptiva, acostumbrada a desplazarse con sigilo por entornos naturales.",
+        traits: [
+          { name: "Velocidad", description: "30 pies." },
+          { name: "Pies veloces", description: "Tu velocidad base caminando es de 35 pies." },
+          { name: "Máscara de la naturaleza", description: "Puedes intentar ocultarte con cobertura natural ligera, como follaje, lluvia, nieve o niebla." }
+        ],
+        modifiers: [
+          "Sabiduría +1",
+          "Competencias: arco corto, espada corta, espada larga y arco largo"
+        ]
+      },
+      drow: {
+        name: "Elfo oscuro (drow)",
+        overview: "Un linaje de la Infraoscuridad con sentidos excepcionales y magia innata, menos adaptado a la luz solar.",
+        traits: [
+          { name: "Velocidad", description: "30 pies." },
+          { name: "Visión en la oscuridad superior", description: "Alcance de 120 pies." },
+          { name: "Sensibilidad a la luz solar", description: "La luz solar directa dificulta ataques y pruebas de Percepción que dependan de la vista." },
+          { name: "Magia drow", description: "Conoces luces danzantes; desde nivel 3 puedes lanzar fuego feérico y desde nivel 5, oscuridad, una vez cada uno por descanso largo. Usas Carisma." }
+        ],
+        modifiers: [
+          "Carisma +1",
+          "Competencias: espada corta, estoque y ballesta de mano"
+        ]
+      }
+    }
+  },
+  dwarf: {
+    name: "Enano",
+    icon: "⚒",
+    traits: [
+      { name: "Tamaño y velocidad", description: "Tamaño mediano; velocidad caminando de 25 pies, que no disminuye por llevar armadura pesada." },
+      { name: "Visión en la oscuridad", description: "Alcance de 60 pies; en oscuridad completa percibes tonos grises." },
+      { name: "Resistencia enana", description: "Ventaja para resistir veneno y resistencia al daño de veneno." },
+      { name: "Entrenamiento en armas", description: "Competencia con hacha de batalla, hacha de mano, martillo ligero y martillo de guerra." },
+      { name: "Herramienta artesanal", description: "Elige herramientas de herrero, cervecero o albañil." },
+      { name: "Conocimiento pétreo", description: "Tu experiencia con piedra ayuda en pruebas de Historia relacionadas con su origen." },
+      { name: "Idiomas", description: "Común y enano." }
+    ],
+    modifiers: ["Constitución +2"],
+    subraces: {
+      "hill-dwarf": {
+        name: "Enano de las colinas",
+        overview: "Un linaje tenaz, conocido por su resistencia y capacidad para soportar heridas.",
+        traits: [
+          { name: "Resistencia enana", description: "Tu máximo de puntos de golpe aumenta en 1 por cada nivel." }
+        ],
+        modifiers: ["Sabiduría +1"]
+      },
+      "mountain-dwarf": {
+        name: "Enano de las montañas",
+        overview: "Un linaje robusto con formación marcial y experiencia en el uso de armaduras.",
+        traits: [
+          { name: "Entrenamiento en armaduras", description: "Tienes competencia con armaduras ligeras y medias." }
+        ],
+        modifiers: ["Fuerza +2"]
+      },
+      duergar: {
+        name: "Duergar",
+        overview: "Un linaje enano de la Infraoscuridad con sentidos agudos y aptitudes mágicas propias.",
+        traits: [
+          { name: "Visión en la oscuridad superior", description: "Alcance de 120 pies." },
+          { name: "Resiliencia duergar", description: "Ventaja para resistir ilusiones y los estados hechizado o paralizado." },
+          { name: "Sensibilidad a la luz solar", description: "La luz solar directa dificulta ataques y pruebas de Percepción que dependan de la vista." },
+          { name: "Magia duergar", description: "Desde nivel 3 puedes agrandarte o reducirte; desde nivel 5, volverte invisible. Cada conjuro se usa una vez por descanso largo y solo te afecta a ti." }
+        ],
+        modifiers: ["Fuerza +1"]
+      }
+    }
+  }
 };
 const fieldGroups = [
   { title: "1. Información personal", fields: [
     ["nickname", "Apodo, si tiene uno"], ["age", "Edad"],
     ["race", "Raza"], ["subrace", "Subraza (obligatoria para elfo y enano)"],
-    ["custom-race", "Nombre de raza personalizada"],
+    ["custom-race", "Nombre de raza personalizada"], ["race-description", "Descripción breve de la raza"],
     ["pronouns", "Pronombres"], ["appearance", "¿Cómo es físicamente? ¿Tiene alguna marca o detalle distintivo?"],
     ["clothing", "¿Cómo suele vestir?"]
   ] },
@@ -276,6 +345,8 @@ function renderFields() {
       } else {
         input.rows = 2;
         if (id === "custom-race") input.maxLength = 80;
+        if (id === "race-description") input.rows = 3;
+        if (id === "racial-traits") input.placeholder = "Un rasgo por línea: Nombre: descripción";
       }
       field.append(label, input);
       grid.append(field);
@@ -589,7 +660,7 @@ function normalizeInventory(items) {
   });
 }
 
-function parseCharacterCode(code) {
+function parseCharacterCode(code, { allowIncompleteRace = false } = {}) {
   const parts = code.trim().split(".");
   if (parts.length !== 3 || parts[0] !== "CROW1") {
     throw new Error("El código no tiene un formato reconocido.");
@@ -633,7 +704,7 @@ function parseCharacterCode(code) {
       .filter(([field, value]) => allowedFields.has(field) && typeof value === "string")
   );
   const fields = normalizeRaceFields(rawFields);
-  if (!isRaceSelectionValid(fields)) {
+  if (!allowIncompleteRace && !isRaceSelectionValid(fields)) {
     throw new Error("El código debe incluir una subraza válida para elfo o enano.");
   }
   delete fields.species;
@@ -834,33 +905,41 @@ function renderCharacterSheet(character) {
   renderSheetAttacks();
   renderSheetArmorClass(attributeContainer);
   const raceFields = normalizeRaceFields(character.fields);
-  const raceName = raceFields.race === "elf"
-    ? "Elfo"
-    : raceFields.race === "dwarf"
-      ? "Enano"
-      : raceFields.race === "custom"
-        ? raceFields["custom-race"] || "Raza personalizada"
-        : "Raza sin definir";
-  const subrace = (raceSubraces[raceFields.race] || [])
-    .find(option => option.value === raceFields.subrace);
-  document.querySelector("#sheet-race-name").textContent =
-    subrace ? `${raceName} — ${subrace.label}` : raceName;
+  const race = racialTraitCatalog[raceFields.race];
+  const subrace = race?.subraces[raceFields.subrace];
+  const raceName = subrace?.name || race?.name || raceFields["custom-race"] || "Raza sin definir";
+  document.querySelector("#sheet-race-name").textContent = raceName;
+  document.querySelector("#sheet-race-icon").textContent = race?.icon || "◇";
+  document.querySelector("#sheet-race-description").textContent =
+    raceFields["race-description"]?.trim() || subrace?.overview || "";
   const traitsContainer = document.querySelector("#sheet-racial-traits");
   traitsContainer.replaceChildren();
-  const traits = racialTraitSummaries[raceFields.subrace] || [];
-  for (const summary of traits) {
-    const trait = document.createElement("p");
-    trait.textContent = summary;
-    traitsContainer.append(trait);
+  if (subrace) {
+    appendRacialTraitGroup(
+      traitsContainer,
+      `Rasgos raciales ${subrace.name}`,
+      subrace.traits,
+      subrace.modifiers
+    );
+  }
+  if (race) {
+    appendRacialTraitGroup(
+      traitsContainer,
+      `Rasgos raciales ${race.name}`,
+      race.traits,
+      race.modifiers
+    );
   }
   const customTraits = raceFields["racial-traits"]?.trim();
   if (customTraits) {
-    const notes = document.createElement("p");
-    notes.className = "sheet-trait-player-notes";
-    notes.textContent = `Notas del jugador: ${customTraits}`;
-    traitsContainer.append(notes);
+    appendRacialTraitGroup(
+      traitsContainer,
+      race ? "Rasgos adicionales" : `Rasgos raciales ${raceName}`,
+      parseCustomTraitLines(customTraits),
+      []
+    );
   }
-  if (!traits.length && !customTraits) {
+  if (!race && !customTraits) {
     traitsContainer.textContent = "Todavía no se han registrado rasgos.";
   }
   const ruleNote = document.createElement("p");
@@ -885,7 +964,7 @@ function renderCharacterSheet(character) {
   storyContainer.replaceChildren();
   for (const group of fieldGroups) {
     for (const [field, label] of group.fields) {
-      if (["race", "subrace", "custom-race", "racial-traits"].includes(field)) continue;
+      if (["race", "subrace", "custom-race", "race-description", "racial-traits"].includes(field)) continue;
       const article = document.createElement("article");
       article.className = "sheet-story-card";
       const heading = document.createElement("h4");
@@ -897,6 +976,52 @@ function renderCharacterSheet(character) {
     }
   }
   renderInventory();
+}
+
+function appendRacialTraitGroup(container, title, traits, modifiers) {
+  const section = document.createElement("section");
+  section.className = "sheet-trait-group";
+  const heading = document.createElement("h4");
+  heading.textContent = title;
+  section.append(heading);
+  for (const trait of traits) {
+    const entry = document.createElement("article");
+    entry.className = "sheet-trait-entry";
+    const name = document.createElement("h5");
+    name.textContent = trait.name;
+    entry.append(name);
+    if (trait.description) {
+      const description = document.createElement("p");
+      description.textContent = trait.description;
+      entry.append(description);
+    }
+    section.append(entry);
+  }
+  if (modifiers.length) {
+    const modifierSection = document.createElement("div");
+    modifierSection.className = "sheet-trait-modifiers";
+    const modifierHeading = document.createElement("h5");
+    modifierHeading.textContent = "Modificadores y competencias";
+    const list = document.createElement("ul");
+    for (const modifier of modifiers) {
+      const item = document.createElement("li");
+      item.textContent = modifier;
+      list.append(item);
+    }
+    modifierSection.append(modifierHeading, list);
+    section.append(modifierSection);
+  }
+  container.append(section);
+}
+
+function parseCustomTraitLines(text) {
+  return text.split(/\r?\n/).map(line => {
+    const value = line.trim();
+    const separator = value.indexOf(":");
+    return separator > 0
+      ? { name: value.slice(0, separator).trim(), description: value.slice(separator + 1).trim() }
+      : { name: value, description: "" };
+  }).filter(trait => trait.name);
 }
 
 function calculateArmorClass() {
@@ -1378,7 +1503,9 @@ function restoreDraft() {
   try {
     const stored = localStorage.getItem(draftStorageKey);
     if (!stored) return;
-    const draft = parseCharacterCode(createCharacterCode(JSON.parse(stored)));
+    const draft = parseCharacterCode(createCharacterCode(JSON.parse(stored)), {
+      allowIncompleteRace: true
+    });
     loadCharacter(draft, true);
     draftCharacterId = draft.id;
     setViewMode(false);

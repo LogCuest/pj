@@ -1054,11 +1054,22 @@ body.sheet-open {
   padding: 18px;
 }
 .sheet-traits-card .sheet-block-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.sheet-traits-card h4 { margin: 12px 0; color: #e18c69; font-size: 1rem; font-weight: 500; }
-.sheet-traits-copy { color: #c7c7c7; white-space: pre-wrap; overflow-wrap: anywhere; }
-.sheet-traits-copy p { margin: 8px 0; }
+.sheet-race-overview { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; border-bottom: 1px solid #3b3b3b; padding: 8px 0 14px; }
+.sheet-race-icon { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid #555; border-radius: 50%; color: #e18c69; font-size: 1.2rem; }
+.sheet-race-overview h4 { margin: 0 0 5px; color: #e18c69; font-size: 1.08rem; font-weight: 500; }
+.sheet-race-overview p { margin: 0; color: #aaa; font-size: .82rem; line-height: 1.5; }
+.sheet-traits-copy { color: #c7c7c7; overflow-wrap: anywhere; }
+.sheet-trait-group { margin-top: 12px; }
+.sheet-trait-group + .sheet-trait-group { border-top: 1px solid #3b3b3b; padding-top: 8px; }
+.sheet-trait-group > h4 { margin: 10px 0 4px; color: #ddd; font-size: .86rem; font-weight: 700; }
+.sheet-trait-entry { border-top: 1px solid #3b3b3b; padding: 9px 0; }
+.sheet-trait-entry h5 { margin: 0 0 4px; color: #ddd; font-size: .8rem; font-weight: 700; }
+.sheet-trait-entry p { margin: 0; font-size: .8rem; line-height: 1.5; }
+.sheet-trait-modifiers { border-top: 1px solid #3b3b3b; padding: 9px 0; }
+.sheet-trait-modifiers h5 { margin: 0 0 5px; color: #ddd; font-size: .8rem; }
+.sheet-trait-modifiers ul { display: grid; gap: 4px; margin: 0; padding-left: 20px; font-size: .8rem; }
 .sheet-traits-copy .sheet-trait-note { border-top: 1px solid #3b3b3b; padding-top: 10px; color: #999; font-size: .78rem; }
-.sheet-traits-copy .sheet-trait-player-notes { color: #e18c69; }
+.sheet-trait-group { break-inside: avoid; }
 .sheet-dashboard-skills .sheet-stat {
   min-height: 35px;
   border-width: 0 0 1px;
