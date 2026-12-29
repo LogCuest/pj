@@ -43,7 +43,14 @@ const raceSubraces = {
     { value: "hill-dwarf", label: "Enano de las colinas (2014)" },
     { value: "mountain-dwarf", label: "Enano de las montañas (2014)" },
     { value: "duergar", label: "Duergar" }
-  ]
+  ],
+  human: [
+    { value: "human-2014", label: "Humano (2014)" },
+    { value: "human-alt", label: "Humano alternativo" }
+  ],
+  kobold: [],
+  "half-orc": [],
+  orc: []
 };
 const racialTraitCatalog = {
   elf: {
@@ -51,10 +58,10 @@ const racialTraitCatalog = {
     icon: "✦",
     abilityBonus: { amount: 2, defaultAbility: "Destreza" },
     traits: [
-      { name: "Visión en la oscuridad", description: "Alcance de 60 pies; en oscuridad completa percibes tonos grises." },
-      { name: "Linaje feérico", description: "Ventaja para resistir el estado hechizado; la magia no puede dormirte." },
-      { name: "Trance", description: "Meditas durante cuatro horas para obtener el beneficio de un descanso largo." },
-      { name: "Idiomas", description: "Común y élfico." }
+      { name: "Visión en la oscuridad", description: "Estás acostumbrado a la luz crepuscular de los bosques y al cielo nocturno. Puedes ver en la penumbra a una distancia de 60 pies como si fuera luz brillante y, en la oscuridad como si fuera penumbra. En la oscuridad no puedes distinguir colores, solo tonos de gris." },
+      { name: "Linaje feérico", description: "Tienes ventaja en las tiradas de salvación para no quedar hechizado y no puedes quedarte dormido por ningún efecto mágico." },
+      { name: "Trance", description: "Los elfos no necesitan dormir, en lugar de ello meditan profundamente y permanecen semiinconscientes durante cuatro horas al día (conocido como «trance»). Descansar de este modo te otorga los mismos beneficios que dormir ocho horas a un humano." },
+      { name: "Idiomas", description: " Puedes hablar, leer y escribir común y élfico. El élfico es un idioma fluido, con entonaciones sutiles y una gramática intrincada. La literatura élfica es rica y variada, y sus poemas y canciones son famosos entre el resto de razas. Muchos bardos aprenden este idioma para incluir poemas élficos a sus repertorios." }
     ],
     modifiers: ["Competencia: Percepción"],
     subraces: {
@@ -63,8 +70,8 @@ const racialTraitCatalog = {
         overview: "Una tradición de estudio arcano que combina curiosidad mágica con conocimientos diversos.",
         traits: [
           { name: "Velocidad", description: "30 pies." },
-          { name: "Truco", description: "Elige un truco de mago; se lanza usando Inteligencia." },
-          { name: "Idioma adicional", description: "Elige un idioma que puedas hablar, leer y escribir." }
+          { name: "Truco", description: "Conoces un truco de tu elección de la lista de conjuros de mago. La característica que usas para lanzarlo es Inteligencia." },
+          { name: "Idioma adicional", description: "Puedes hablar, leer y escribir un idioma adicional de tu elección." }
         ],
         abilityBonus: { amount: 1, defaultAbility: "Inteligencia" },
         modifiers: [
@@ -75,9 +82,8 @@ const racialTraitCatalog = {
         name: "Elfo de los bosques",
         overview: "Una subraza ágil y perceptiva, acostumbrada a desplazarse con sigilo por entornos naturales.",
         traits: [
-          { name: "Velocidad", description: "30 pies." },
-          { name: "Pies veloces", description: "Tu velocidad base caminando es de 35 pies." },
-          { name: "Máscara de la naturaleza", description: "Puedes intentar ocultarte con cobertura natural ligera, como follaje, lluvia, nieve o niebla." }
+          { name: "Pies veloces", description: "Tu velocidad base andando aumenta a 35 pies" },
+          { name: "Máscara de la naturaleza", description: "Puedes intentar esconderte incluso cuando sólo estás ligeramente cubierto por el follaje, una lluvia fuerte, la nieve que cae, niebla y otros fenómenos naturales." }
         ],
         abilityBonus: { amount: 1, defaultAbility: "Sabiduría" },
         modifiers: [
@@ -89,9 +95,9 @@ const racialTraitCatalog = {
         overview: "Un linaje de la Infraoscuridad con sentidos excepcionales y magia innata, menos adaptado a la luz solar.",
         traits: [
           { name: "Velocidad", description: "30 pies." },
-          { name: "Visión en la oscuridad superior", description: "Alcance de 120 pies." },
-          { name: "Sensibilidad a la luz solar", description: "La luz solar directa dificulta ataques y pruebas de Percepción que dependan de la vista." },
-          { name: "Magia drow", description: "Conoces luces danzantes; desde nivel 3 puedes lanzar fuego feérico y desde nivel 5, oscuridad, una vez cada uno por descanso largo. Usas Carisma." }
+          { name: "Visión en la oscuridad superior", description: " Tu visión en la oscuridad tiene un radio de 120 pies" },
+          { name: "Sensibilidad a la luz solar", description: " Tienes desventaja en las tiradas de ataque y en las pruebas de Sabiduría (Percepción) basadas en la vista cuando el objetivo de tu ataque o lo que sea que intentes percibir está bajo luz del Sol directa." },
+          { name: "Magia drow", description: " Conoces el truco luces danzantes. Cuando alcances el tercer nivel puedes conjurar fuego feérico una vez por día. Cuando alcances el quinto nivel también puedes conjurar oscuridad una vez al día. Carisma es la característica de lanzamiento de conjuros para estos hechizos." }
         ],
         abilityBonus: { amount: 1, defaultAbility: "Carisma" },
         modifiers: [
@@ -105,21 +111,23 @@ const racialTraitCatalog = {
     icon: "⚒",
     abilityBonus: { amount: 2, defaultAbility: "Constitución" },
     traits: [
-      { name: "Tamaño y velocidad", description: "Tamaño mediano; velocidad caminando de 25 pies, que no disminuye por llevar armadura pesada." },
-      { name: "Visión en la oscuridad", description: "Alcance de 60 pies; en oscuridad completa percibes tonos grises." },
-      { name: "Resistencia enana", description: "Ventaja para resistir veneno y resistencia al daño de veneno." },
-      { name: "Entrenamiento en armas", description: "Competencia con hacha de batalla, hacha de mano, martillo ligero y martillo de guerra." },
-      { name: "Herramienta artesanal", description: "Elige herramientas de herrero, cervecero o albañil." },
-      { name: "Conocimiento pétreo", description: "Tu experiencia con piedra ayuda en pruebas de Historia relacionadas con su origen." },
-      { name: "Idiomas", description: "Común y enano." }
+      { name: "velocidad", description: "velocidad caminando de 25 pies." },
+      { name: "Visión en la oscuridad", description: "Tienes una visión superior en la oscuridad y en la penumbra. Puedes ver en la penumbra a una distancia de 60 pies como si fuera luz brillante, y en la oscuridad como si fuera penumbra. En la oscuridad no puedes distinguir colores, solo tonos de gris." },
+      { name: "Fortaleza enana", description: "Tienes ventaja en las tiradas de salvación contra venenos y eres resistente al daño por veneno." },
+      { name: "Afinidad con la piedra", description: "Cuando realices una prueba de Inteligencia (Historia) relacionada con el origen de una obra de mampostería, se considera que tienes competencia con la habilidad de Historia y añades a la prueba tu bonificador por competencia multiplicado por 2 en lugar del bonificador habitual." },
+      { name: "Idiomas", description: " Puedes hablar, leer y escribir común y enano. El idioma enano está lleno de consonantes duras y sonidos guturales, características que se aplican también a cualquier otra lengua que hable un enano." },
+      { name: "Velocidad enana", description: "Tu velocidad no se reduce por llevar armadura pesada." }
     ],
-    modifiers: [],
+      modifiers: [
+          "Competencias: herramientas de artesano que elijas entre: armero, cervecero o albañil. Hacha de mano, Hacha de batalla, Martillo de guerra y Martillo ligero"
+        ],
+    
     subraces: {
       "hill-dwarf": {
         name: "Enano de las colinas",
         overview: "Un linaje tenaz, conocido por su resistencia y capacidad para soportar heridas.",
         traits: [
-          { name: "Resistencia enana", description: "Tu máximo de puntos de golpe aumenta en 1 por cada nivel." }
+          { name: "Aguante enano", description: "Tus puntos de golpe máximos se incrementan en 1 y aumentarán en 1 más cada vez que subas un nivel." }
         ],
         abilityBonus: { amount: 1, defaultAbility: "Sabiduría" },
         modifiers: []
@@ -128,30 +136,120 @@ const racialTraitCatalog = {
         name: "Enano de las montañas",
         overview: "Un linaje robusto con formación marcial y experiencia en el uso de armaduras.",
         traits: [
-          { name: "Entrenamiento en armaduras", description: "Tienes competencia con armaduras ligeras y medias." }
         ],
         abilityBonus: { amount: 2, defaultAbility: "Fuerza" },
-        modifiers: []
+        modifiers: ["Competencia con armaduras ligeras y medias."]
       },
       duergar: {
         name: "Duergar",
         overview: "Un linaje enano de la Infraoscuridad con sentidos agudos y aptitudes mágicas propias.",
         traits: [
-          { name: "Visión en la oscuridad superior", description: "Alcance de 120 pies." },
-          { name: "Resiliencia duergar", description: "Ventaja para resistir ilusiones y los estados hechizado o paralizado." },
-          { name: "Sensibilidad a la luz solar", description: "La luz solar directa dificulta ataques y pruebas de Percepción que dependan de la vista." },
-          { name: "Magia duergar", description: "Desde nivel 3 puedes agrandarte o reducirte; desde nivel 5, volverte invisible. Cada conjuro se usa una vez por descanso largo y solo te afecta a ti." }
+          { name: "Visión en la oscuridad superior", description: " Tu visión en la oscuridad tiene un radio de 120 pies" },
+          { name: "Resiliencia duergar", description: " Tienes ventaja en tiradas de salvación contra ilusionismo y contra ser hechizado o paralizado." },
+          { name: "Sensibilidad a la luz solar", description: " Tienes desventaja en las tiradas de ataque y las pruebas de Sabiduría (Percepción) que dependan de la vista hechas cuando tú, el objetivo de tu ataque o lo que sea que intentas percibir, esté bajo la luz directa del sol." },
+          { name: "Magia duergar", description: "Cuando llegas al nivel 3, obtienes la capacidad de lanzar sobre ti mismo el conjuro agrandar/reducir con este atributo, usando solo la opción de agrandar del conjuro. Cuando alcanzas el nivel 5, consigues la capacidad de lanzar sobre ti mismo el conjuro invisibilidad con este atributo. No necesitas componentes materiales para ninguno de esos conjuros y no puedes lanzarlos cuando te encuentras bajo la luz directa del sol, aunque esta última no les afecte una vez los hayas empleado. Recuperas la capacidad para lanzar estos conjuros tras hacer un descanso largo. La Inteligencia es tu aptitud mágica para estos conjuros ." },
+          { name: " Idioma Adicional", description: " Puedes hablar, leer y escribir en infracomún." },
         ],
         abilityBonus: { amount: 1, defaultAbility: "Fuerza" },
         modifiers: []
       }
     }
+  },
+  human: {
+    name: "Humano",
+    icon: "●",
+    traits: [
+      { name: "Velocidad", description: "30 pies." },
+      { name: "Edad", description: "Alcanzan la madurez poco antes de los veinte años y viven menos de un siglo." },
+      { name: "Alineamiento", description: "Los humanos no tienen tendencia a ningún alineamiento en particular. Entre ellos puede encontrarse tanto lo mejor como lo peor." },
+      { name: "Tamaño", description: "La altura y complexión de los humanos varían enormemente de un individuo a otro, midiendo entre un poco menos de 5 pies y algo más de 6 pies de altura. Independientemente de cuál sea tu altura concreta, tu tamaño es Mediano." },
+      { name: "Idiomas", description: "Puedes hablar, leer y escribir común y un idioma adicional de tu elección. Los humanos normalmente aprenden los idiomas de aquellos con los que se relacionan, aunque sean dialectos poco conocidos." }
+    ],
+    modifiers: [],
+    subraces: {
+      "human-2014": {
+        name: "Humano (2014)",
+        overview: "Un humano versátil cuyos atributos están distribuidos de manera equilibrada.",
+        traits: [],
+        abilityBonus: {
+          amount: 1,
+          abilities: ["Fuerza", "Destreza", "Constitución", "Inteligencia", "Sabiduría", "Carisma"]
+        },
+        modifiers: ["+1 a Fuerza, Destreza, Constitución, Inteligencia, Sabiduría y Carisma"]
+      },
+      "human-alt": {
+        name: "Humano (alternativo)",
+        overview: "Una variante humana que intercambia la mejora fija por dos aumentos configurables, una competencia adicional y una dote.",
+        traits: [
+          { name: "Velocidad", description: "30 pies." },
+          { name: "Competencia adicional", description: "Elige una competencia." },
+          { name: "Dote adicional", description: "Elige 1 dote entre las dotes generales." }
+        ],
+        abilityBonus: { amount: 1, defaultAbility: "Fuerza" },
+        secondaryAbilityBonus: { amount: 1, defaultAbility: "Destreza" },
+        modifiers: ["+1 a dos características a escoger", "Competencia a escoger", "Dote adicional: elige una dote general"]
+      }
+    }
+  },
+  kobold: {
+    name: "Kobold",
+    icon: "♨",
+    abilityBonus: { amount: 2, defaultAbility: "Destreza" },
+    traits: [
+      { name: "Velocidad", description: "30 pies." },
+      { name: "Edad", description: "Los kobolds alcanzan la edad adulta a los 6 años y pueden vivir hasta 120 años, pero rara vez lo hacen." },
+      { name: "Alineamiento", description: "Los kobolds son fundamentalmente egoístas, lo que los hace malvados, mientras su dependencia de la fuerza de su grupo provoca que tiendan a ser legales." },
+      { name: "Tamaño", description: "Los kobolds miden entre 2 y 3 pies de alto y pesan entre 25 y 35 libras. Tu tamaño es Pequeño." },
+      { name: "Visión en la Oscuridad", description: "Eres capaz de ver hasta 60 pies con luz tenue como si hubiera luz brillante y, además, esa misma distancia en la oscuridad como si se tratara de luz tenue. Eso sí, no puedes distinguir colores en la oscuridad, solo tonos de gris." },
+      { name: "Humillarse, Arrastrarse y Suplicar", description: "Como acción en tu turno, puedes arrastrarte patéticamente para distraer a los enemigos cercanos. Hasta el final de tu próximo turno, tus aliados obtienen ventaja en las tiradas de ataque contra enemigos situados a 10 pies o menos de ti que puedan verte. Una vez uses este atributo, no podrás volver a emplearlo hasta finalizar un descanso corto o largo." },
+      { name: "Atacar en Manada", description: "Cuentas con ventaja en una tirada de ataque contra una criatura si al menos uno de tus aliados que no esté incapacitado se encuentra a 5 pies o menos del objetivo." },
+      { name: "Sensibilidad a la Luz Solar", description: "Tienes desventaja en las tiradas de ataque y las pruebas de Sabiduría (Percepción) que dependen de la vista cuando tú, el objetivo de tu ataque o lo que sea que intentas percibir estéis bajo la luz directa del sol." },
+      { name: "Idiomas", description: "Puedes hablar, leer y escribir en común y dracónico." }
+    ],
+    modifiers: ["+2 Destreza"],
+    subraces: {}
+  },
+  "half-orc": {
+    name: "Semiorco",
+    icon: "◆",
+    abilityBonus: { amount: 2, defaultAbility: "Fuerza" },
+    secondaryAbilityBonus: { amount: 1, defaultAbility: "Constitución" },
+    traits: [
+      { name: "Velocidad", description: "30 pies." },
+      { name: "Visión en la oscuridad", description: "Gracias a tu sangre orca, tienes una visión superior en la oscuridad y en la penumbra. Puedes ver en la penumbra a una distancia de 60 pies como si fuera luz brillante, y en la oscuridad como si fuera penumbra. En la oscuridad no puedes distinguir colores, solo tonos de gris." },
+      { name: "Aguante incansable", description: "Cuando tus puntos de golpe se reducen a 0 pero no mueres inmediatamente, puedes quedarte con 1 punto de golpe. No puedes volver a utilizar esta característica hasta que completes un descanso prolongado." },
+      { name: "Ataques salvajes", description: "Cuando saques un crítico en un ataque con un arma cuerpo a cuerpo, puedes volver a tirar uno de los dados de daño del arma y añadirlo al daño adicional del golpe crítico." },
+      { name: "Idiomas", description: "Puedes hablar, leer y escribir común y orco. El orco es un idioma áspero, chirriante y con consonantes duras. No tiene grafía propia, se escribe con la grafía enana." },
+      { name: "Edad", description: "Los semiorcos maduran un poco más rápido que los humanos, llegando a la edad adulta en torno a los catorce años. También envejecen visiblemente más deprisa y rara vez viven más de setenta y cinco años." },
+      { name: "Tamaño", description: "Los semiorcos son ligeramente más altos y corpulentos que los humanos, midiendo desde 5 hasta bastante por encima de 6 pies de altura. Eres de tamaño Mediano." },
+      { name: "Competencia", description: "Intimidar." }
+    ],
+    modifiers: ["Competencia: Intimidación", "+2 Fuerza", "+1 Constitución"],
+    subraces: {}
+  },
+  orc: {
+    name: "Orco",
+    icon: "▲",
+    abilityBonus: { amount: 2, defaultAbility: "Fuerza" },
+    secondaryAbilityBonus: { amount: 1, defaultAbility: "Constitución" },
+    traits: [
+      { name: "Velocidad", description: "30 pies." },
+      { name: "Tipo de criatura", description: "Eres humanoide." },
+      { name: "Tamaño", description: "Eres Mediano." },
+      { name: "Aguante Incansable", description: "Cuando tus puntos de golpe se reducen a 0 pero no mueres instantáneamente, puedes volver a tener 1 punto de golpe. Cuando uses este atributo, no podrás volver a hacerlo hasta que finalices un descanso largo." },
+      { name: "Constitución Poderosa", description: "Cuentas como un tamaño mayor cuando determinas tu capacidad de carga y el peso que puedes empujar, arrastrar o levantar." },
+      { name: "Descarga de Adrenalina", description: "Puedes usar la acción de Correr como acción adicional. Puedes usar este atributo una cantidad de veces igual a tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso largo. Siempre que uses este atributo, ganarás una cantidad de puntos de golpe temporales igual a tu bonificador por competencia." },
+      { name: "Visión en la Oscuridad", description: "Puedes ver con luz tenue a 60 pies o menos de ti como si hubiera luz brillante, y en la oscuridad como si hubiera luz tenue. En esa oscuridad, solo disciernes los colores como tonos de gris." },
+      { name: "Idiomas", description: "Tu personaje puede hablar, leer y escribir en común y en otro idioma que tu DM y tú acordéis que es apropiado para el personaje." }
+    ],
+    modifiers: ["+2 a 1 característica a escoger", "+1 a 1 característica a escoger"],
+    subraces: {}
   }
 };
 const fieldGroups = [
   { title: "1. Información personal", description: "Los aumentos raciales configurables se encuentran en la sección Características.", fields: [
     ["nickname", "Apodo, si tiene uno"], ["age", "Edad"],
-    ["race", "Raza"], ["subrace", "Subraza (obligatoria para elfo y enano)"],
+    ["race", "Raza"], ["subrace", "Subraza (elfo, enano o humano)"],
     ["custom-race", "Nombre de raza personalizada"], ["race-description", "Descripción breve de la raza"],
     ["pronouns", "Pronombres"], ["appearance", "¿Cómo es físicamente? ¿Tiene alguna marca o detalle distintivo?"],
     ["clothing", "¿Cómo suele vestir?"]
@@ -316,8 +414,15 @@ function getRollBonus(abilityName, proficient) {
     (proficient ? getProficiencyBonus() : 0);
 }
 
+const racialBonusFieldIds = [
+  "racial-bonus-race-primary",
+  "racial-bonus-race-secondary",
+  "racial-bonus-subrace-primary",
+  "racial-bonus-subrace-secondary"
+];
+
 function populateRacialBonusOptions() {
-  for (const id of ["racial-bonus-primary", "racial-bonus-secondary"]) {
+  for (const id of racialBonusFieldIds) {
     const select = document.querySelector(`#field-${id}`);
     select.replaceChildren(new Option("Elige una característica", ""));
     for (const ability of abilities) select.add(new Option(ability.name, ability.name));
@@ -356,6 +461,10 @@ function renderFields() {
         input.add(new Option("Personalizada", "custom"));
         input.add(new Option("Elfo", "elf"));
         input.add(new Option("Enano", "dwarf"));
+        input.add(new Option("Humano", "human"));
+        input.add(new Option("Kobold", "kobold"));
+        input.add(new Option("Semiorco", "half-orc"));
+        input.add(new Option("Orco", "orc"));
       } else if (id === "subrace") {
         input.add(new Option("Elige una subraza", ""));
       } else {
@@ -386,7 +495,7 @@ function renderFields() {
     renderChecks();
     renderInventory();
   });
-  for (const id of ["racial-bonus-primary", "racial-bonus-secondary"]) {
+  for (const id of racialBonusFieldIds) {
     document.querySelector(`#field-${id}`).addEventListener("change", () => {
       renderAttributes();
       renderChecks();
@@ -400,7 +509,7 @@ function renderFields() {
 function normalizeRaceFields(fields = {}) {
   const normalized = { ...fields };
   const legacySpecies = typeof normalized.species === "string" ? normalized.species.trim() : "";
-  if (!["", "custom", "elf", "dwarf"].includes(normalized.race || "")) {
+  if (!["", "custom", "elf", "dwarf", "human", "kobold", "half-orc", "orc"].includes(normalized.race || "")) {
     normalized["custom-race"] ||= normalized.race;
     normalized.race = "custom";
   } else if (!normalized.race && legacySpecies) {
@@ -412,23 +521,50 @@ function normalizeRaceFields(fields = {}) {
   }
   const race = racialTraitCatalog[normalized.race];
   const subrace = race?.subraces[normalized.subrace];
-  for (const [field, bonus] of [
-    ["racial-bonus-primary", race?.abilityBonus],
-    ["racial-bonus-secondary", subrace?.abilityBonus]
-  ]) {
-    if (!bonus) {
-      normalized[field] = "";
-    } else if (!abilities.some(ability => ability.name === normalized[field])) {
-      normalized[field] = bonus.defaultAbility;
-    }
+
+  // Compatibilidad con fichas anteriores: el selector principal antiguo se
+  // conserva para el aumento de raza; si no existía, se usa el de subraza.
+  if (normalized["racial-bonus-race-primary"] === undefined) {
+    normalized["racial-bonus-race-primary"] = race?.abilityBonus && !race.abilityBonus.abilities
+      ? (normalized["racial-bonus-primary"] || race.abilityBonus.defaultAbility)
+      : "";
   }
+  if (normalized["racial-bonus-subrace-primary"] === undefined) {
+    normalized["racial-bonus-subrace-primary"] = !race?.abilityBonus && subrace?.abilityBonus && !subrace.abilityBonus.abilities
+      ? (normalized["racial-bonus-primary"] || subrace.abilityBonus.defaultAbility)
+      : (subrace?.abilityBonus && !subrace.abilityBonus.abilities ? subrace.abilityBonus.defaultAbility : "");
+  }
+  if (normalized["racial-bonus-race-secondary"] === undefined) {
+    normalized["racial-bonus-race-secondary"] = race?.secondaryAbilityBonus
+      ? (normalized["racial-bonus-secondary"] || race.secondaryAbilityBonus.defaultAbility)
+      : "";
+  }
+  if (normalized["racial-bonus-subrace-secondary"] === undefined) {
+    normalized["racial-bonus-subrace-secondary"] = subrace?.secondaryAbilityBonus
+      ? (normalized["racial-bonus-secondary"] || subrace.secondaryAbilityBonus.defaultAbility)
+      : "";
+  }
+
+  const bonusFields = [
+    ["racial-bonus-race-primary", race?.abilityBonus],
+    ["racial-bonus-race-secondary", race?.secondaryAbilityBonus],
+    ["racial-bonus-subrace-primary", subrace?.abilityBonus],
+    ["racial-bonus-subrace-secondary", subrace?.secondaryAbilityBonus]
+  ];
+  for (const [field, bonus] of bonusFields) {
+    if (!bonus || bonus.abilities) normalized[field] = "";
+    else if (!abilities.some(ability => ability.name === normalized[field])) normalized[field] = bonus.defaultAbility;
+  }
+  // Los nombres antiguos ya no se usan internamente.
+  delete normalized["racial-bonus-primary"];
+  delete normalized["racial-bonus-secondary"];
   return normalized;
 }
 
 function isRaceSelectionValid(fields) {
   const normalized = normalizeRaceFields(fields);
   if (normalized.race === "custom") return Boolean(normalized["custom-race"]?.trim());
-  if (raceSubraces[normalized.race]) return Boolean(normalized.subrace);
+  if (raceSubraces[normalized.race]?.length) return Boolean(normalized.subrace);
   return !normalized.subrace;
 }
 
@@ -447,64 +583,52 @@ function updateRaceFields(selectedSubrace, resetBonusTargets = false) {
   subraceField.hidden = options.length === 0;
   customRace.required = race === "custom";
   customRaceField.hidden = race !== "custom";
+
   const raceData = racialTraitCatalog[race];
   const subraceData = raceData?.subraces[subraceSelect.value];
-  document.querySelector("#edit-racial-bonuses").disabled =
-    !raceData?.abilityBonus && !subraceData?.abilityBonus;
-  const bonusFields = [
-    {
-      id: "racial-bonus-primary",
-      title: `Bonificador racial +${raceData?.abilityBonus?.amount || ""}`,
-      bonus: raceData?.abilityBonus
-    },
-    {
-      id: "racial-bonus-secondary",
-      title: `Bonificador de subraza +${subraceData?.abilityBonus?.amount || ""}`,
-      bonus: subraceData?.abilityBonus
-    }
+  const definitions = [
+    { id: "racial-bonus-race-primary", label: "Bonificador de raza", bonus: raceData?.abilityBonus },
+    { id: "racial-bonus-race-secondary", label: "Segundo bonificador de raza", bonus: raceData?.secondaryAbilityBonus },
+    { id: "racial-bonus-subrace-primary", label: "Bonificador de subraza", bonus: subraceData?.abilityBonus },
+    { id: "racial-bonus-subrace-secondary", label: "Segundo bonificador de subraza", bonus: subraceData?.secondaryAbilityBonus }
   ];
-  for (const { id, title, bonus } of bonusFields) {
+  document.querySelector("#edit-racial-bonuses").disabled = !definitions.some(item => item.bonus && !item.bonus.abilities);
+  for (const { id, label, bonus } of definitions) {
     const input = document.querySelector(`#field-${id}`);
     const field = input.closest(".story-field");
-    field.hidden = !bonus;
-    field.querySelector(".field-label").textContent = title;
-    input.required = Boolean(bonus);
-    if (!bonus) {
-      input.value = "";
-    } else if (
-      resetBonusTargets ||
-      !abilities.some(ability => ability.name === input.value)
-    ) {
-      input.value = bonus.defaultAbility;
-    }
+    field.hidden = !bonus || Boolean(bonus.abilities);
+    field.querySelector(".field-label").textContent = bonus ? `${label} +${bonus.amount}` : label;
+    input.required = Boolean(bonus && !bonus.abilities);
+    if (!bonus || bonus.abilities) input.value = "";
+    else if (resetBonusTargets || !abilities.some(ability => ability.name === input.value)) input.value = bonus.defaultAbility;
   }
 }
 
 function getRacialAbilityBonusEntries(fields) {
   const currentFields = fields || Object.fromEntries(
-    ["race", "subrace", "racial-bonus-primary", "racial-bonus-secondary"]
-      .map(name => [name, document.querySelector(`#field-${name}`).value])
+    ["race", "subrace", ...racialBonusFieldIds].map(name => [name, document.querySelector(`#field-${name}`).value])
   );
   const normalized = normalizeRaceFields(currentFields);
   const race = racialTraitCatalog[normalized.race];
   const subrace = race?.subraces[normalized.subrace];
   const entries = [];
-  for (const [source, bonus, field] of [
-    ["race", race?.abilityBonus, "racial-bonus-primary"],
-    ["subrace", subrace?.abilityBonus, "racial-bonus-secondary"]
-  ]) {
-    if (!bonus) continue;
-    const selectedAbility = normalized[field];
-    const ability = abilities.some(item => item.name === selectedAbility)
-      ? selectedAbility
-      : bonus.defaultAbility;
+  const addBonus = (bonus, source, sourceName, field) => {
+    if (!bonus) return;
+    if (bonus.abilities) {
+      for (const ability of bonus.abilities) entries.push({ source, sourceName, amount: bonus.amount, ability, fixed: true });
+      return;
+    }
+    const selected = normalized[field];
     entries.push({
-      source,
-      sourceName: source === "race" ? race.name : subrace.name,
-      amount: bonus.amount,
-      ability
+      source, sourceName, amount: bonus.amount,
+      ability: abilities.some(item => item.name === selected) ? selected : bonus.defaultAbility,
+      field
     });
-  }
+  };
+  addBonus(race?.abilityBonus, "race", race?.name, "racial-bonus-race-primary");
+  addBonus(race?.secondaryAbilityBonus, "race", race?.name, "racial-bonus-race-secondary");
+  addBonus(subrace?.abilityBonus, "subrace", subrace?.name, "racial-bonus-subrace-primary");
+  addBonus(subrace?.secondaryAbilityBonus, "subrace", subrace?.name, "racial-bonus-subrace-secondary");
   return entries;
 }
 
@@ -521,25 +645,20 @@ function getEffectiveAbilityScore(abilityName) {
 }
 
 function hasRacialSkillProficiency(skillName) {
-  if (skillName !== "Percepción") return false;
   const race = document.querySelector("#field-race").value;
-  return race === "elf";
+  return (race === "elf" && skillName === "Percepción")
+    || (race === "half-orc" && skillName === "Intimidación");
 }
 
 function hasDistinctRacialBonusTargets(fields) {
   const entries = getRacialAbilityBonusEntries(fields);
-  return entries.length < 2 || entries[0].ability !== entries[1].ability;
+  return new Set(entries.map(entry => entry.ability)).size === entries.length;
 }
 
 function hasValidRacialBonusTargets(fields) {
   const entries = getRacialAbilityBonusEntries(fields);
-  const fieldBySource = {
-    race: "racial-bonus-primary",
-    subrace: "racial-bonus-secondary"
-  };
-  return entries.every(entry =>
-    abilities.some(ability => ability.name === fields[fieldBySource[entry.source]])
-  ) && hasDistinctRacialBonusTargets(fields);
+  return entries.every(entry => entry.fixed || abilities.some(ability => ability.name === fields[entry.field]))
+    && hasDistinctRacialBonusTargets(fields);
 }
 
 function renderAttributes() {
@@ -643,14 +762,15 @@ function rollAttributes() {
       setStatus("La tirada de características no terminó correctamente. Inténtalo de nuevo.", "error");
       return;
     }
+    const normalizedValues = dieValues.map(value => value <= 4 ? 4 : value);
     abilities.forEach((ability, index) => {
-      values[ability.name] = dieValues[index];
+      values[ability.name] = normalizedValues[index];
     });
     renderAttributes();
     renderChecks();
     renderInventory();
     scheduleDraftSave();
-    diceTotal.textContent = `${dieValues.join(", ")} — asignados en orden; puedes cambiar cada puntuación`;
+    diceTotal.textContent = `${normalizedValues.join(", ")} — asignados en orden; puedes cambiar cada puntuación`;
   });
 }
 
@@ -843,6 +963,7 @@ function parseCharacterCode(code, { allowIncompleteRace = false } = {}) {
 
   const allowedFields = new Set([
     ...fieldGroups.flatMap(group => group.fields.map(([field]) => field)),
+    ...racialBonusFieldIds,
     "racial-bonus-primary",
     "racial-bonus-secondary",
     "species"
@@ -1179,6 +1300,7 @@ function renderCharacterSheet(character) {
       if ([
         "race",
         "subrace",
+        ...racialBonusFieldIds,
         "racial-bonus-primary",
         "racial-bonus-secondary",
         "custom-race",
@@ -1606,10 +1728,8 @@ function validateRaceFieldsInEditor() {
       "Con la opción de Tasha, asigna cada aumento racial a una característica distinta.",
       "error"
     );
-    const target = fields["racial-bonus-secondary"]
-      ? "#field-racial-bonus-secondary"
-      : "#field-racial-bonus-primary";
-    document.querySelector(target).focus();
+    const target = racialBonusFieldIds.find(id => fields[id] && document.querySelector(`#field-${id}`).required);
+    if (target) document.querySelector(`#field-${target}`).focus();
     return false;
   }
   return true;
