@@ -416,15 +416,23 @@
     <div class="confirm-content">
       <p class="eyebrow">Personalización de Tasha</p>
       <h2 id="racial-bonus-title">Cambiar aumentos raciales</h2>
-      <p id="racial-bonus-description">Asigna cada aumento a una característica distinta. Se aplican a las puntuaciones efectivas, las tiradas, la CA y la carga.</p>
+      <p id="racial-bonus-description">Puedes reasignar por separado cada aumento que concedan tu raza y subraza. Cada aumento debe aplicarse a una característica distinta.</p>
       <div class="racial-bonus-fields">
-        <label class="story-field" id="racial-bonus-primary-field" for="field-racial-bonus-primary">
-          <span class="field-label">Bonificador racial</span>
-          <select id="field-racial-bonus-primary" data-character-field="racial-bonus-primary" required></select>
+        <label class="story-field" id="racial-bonus-race-primary-field" for="field-racial-bonus-race-primary">
+          <span class="field-label">Bonificador de raza</span>
+          <select id="field-racial-bonus-race-primary" data-character-field="racial-bonus-race-primary"></select>
         </label>
-        <label class="story-field" id="racial-bonus-secondary-field" for="field-racial-bonus-secondary">
+        <label class="story-field" id="racial-bonus-race-secondary-field" for="field-racial-bonus-race-secondary">
+          <span class="field-label">Segundo bonificador de raza</span>
+          <select id="field-racial-bonus-race-secondary" data-character-field="racial-bonus-race-secondary"></select>
+        </label>
+        <label class="story-field" id="racial-bonus-subrace-primary-field" for="field-racial-bonus-subrace-primary">
           <span class="field-label">Bonificador de subraza</span>
-          <select id="field-racial-bonus-secondary" data-character-field="racial-bonus-secondary" required></select>
+          <select id="field-racial-bonus-subrace-primary" data-character-field="racial-bonus-subrace-primary"></select>
+        </label>
+        <label class="story-field" id="racial-bonus-subrace-secondary-field" for="field-racial-bonus-subrace-secondary">
+          <span class="field-label">Segundo bonificador de subraza</span>
+          <select id="field-racial-bonus-subrace-secondary" data-character-field="racial-bonus-subrace-secondary"></select>
         </label>
       </div>
       <div class="confirm-actions">
