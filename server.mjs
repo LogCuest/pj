@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
-import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, rename, mkdir, unlink } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -10,7 +10,8 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = path.join(root, "data");
 const storeFile = path.join(dataDir, "accounts.json");
 const port = Number(process.env.PORT || 3000);
-const sessions = new Map();
+const sessionLifetimeMs = 30 * 24 * 60 * 60 * 1000;
+let requestQueue = Promise.resolve();
 
 async function readStore() {
   try { return JSON.parse(await readFile(storeFile, "utf8")); }
@@ -22,8 +23,37 @@ async function readStore() {
 
 async function saveStore(store) {
   await mkdir(dataDir, { recursive: true });
-  await writeFile(storeFile, JSON.stringify(store, null, 2), "utf8");
+  const temporaryStoreFile = `${storeFile}.${randomBytes(8).toString("hex")}.tmp`;
+  try {
+    await writeFile(temporaryStoreFile, JSON.stringify(store, null, 2), { encoding: "utf8", flag: "wx" });
+    await rename(temporaryStoreFile, storeFile);
+  } catch (error) {
+    try { await unlink(temporaryStoreFile); }
+    catch (cleanupError) {
+      if (cleanupError.code !== "ENOENT") throw cleanupError;
+    }
+    throw error;
+  }
 }
+
+const mimeTypes = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".txt": "text/plain; charset=utf-8",
+  ".map": "application/json; charset=utf-8",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2"
+};
 
 function send(response, status, payload) {
   response.writeHead(status, {
@@ -34,6 +64,26 @@ function send(response, status, payload) {
     "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS"
   });
   response.end(JSON.stringify(payload));
+}
+
+async function serveStatic(request, response, url) {
+  if (request.method !== "GET" && request.method !== "HEAD") return false;
+  const relative = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname);
+  const filePath = path.resolve(root, `.${relative}`);
+  if (!filePath.startsWith(root)) return false;
+  try {
+    const data = await readFile(filePath);
+    const ext = path.extname(filePath).toLowerCase();
+    response.writeHead(200, {
+      "content-type": mimeTypes[ext] || "application/octet-stream",
+      "cache-control": "no-store"
+    });
+    response.end(request.method === "HEAD" ? undefined : data);
+    return true;
+  } catch (error) {
+    if (error.code === "ENOENT" || error.code === "EISDIR") return false;
+    throw error;
+  }
 }
 
 async function body(request) {
@@ -55,10 +105,29 @@ async function hashPassword(password, salt = randomBytes(16).toString("hex")) {
   return { salt, hash: Buffer.from(key).toString("hex") };
 }
 
-async function authenticate(request, store) {
+function sessionTokenHash(token) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+function issueSession(user) {
+  const token = randomBytes(32).toString("hex");
+  const now = Date.now();
+  user.sessions = (user.sessions || []).filter(session => Date.parse(session.expiresAt) > now);
+  user.sessions.push({
+    tokenHash: sessionTokenHash(token),
+    expiresAt: new Date(now + sessionLifetimeMs).toISOString()
+  });
+  return token;
+}
+
+function authenticate(request, store) {
   const token = request.headers.authorization?.replace(/^Bearer\s+/i, "");
-  const userId = token && sessions.get(token);
-  return store.users.find(user => user.id === userId) || null;
+  if (!token) return null;
+  const tokenHash = sessionTokenHash(token);
+  const now = Date.now();
+  return store.users.find(user => user.sessions?.some(session =>
+    Date.parse(session.expiresAt) > now && session.tokenHash === tokenHash
+  )) || null;
 }
 
 function publicUser(user) { return { id: user.id, name: user.name }; }
@@ -70,7 +139,16 @@ function publicGroup(group) {
   };
 }
 
-const server = createServer(async (request, response) => {
+const server = createServer((request, response) => {
+  const task = requestQueue.then(() => handleRequest(request, response));
+  requestQueue = task.catch(() => {});
+  return task.catch(error => {
+    console.error(error);
+    if (!response.headersSent) send(response, 500, { error: "Error interno del servidor." });
+  });
+});
+
+async function handleRequest(request, response) {
   if (request.method === "OPTIONS") return send(response, 204, {});
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
   try {
@@ -88,11 +166,10 @@ const server = createServer(async (request, response) => {
         return send(response, 409, { error: "Ese nombre ya está en uso." });
       }
       const credentials = await hashPassword(input.password);
-      const user = { id: randomBytes(12).toString("hex"), name, ...credentials, createdAt: new Date().toISOString() };
+      const user = { id: randomBytes(12).toString("hex"), name, ...credentials, characters: [], sessions: [], createdAt: new Date().toISOString() };
+      const token = issueSession(user);
       store.users.push(user);
       await saveStore(store);
-      const token = randomBytes(32).toString("hex");
-      sessions.set(token, user.id);
       return send(response, 201, { token, user: publicUser(user) });
     }
     if (request.method === "POST" && url.pathname === "/api/login") {
@@ -103,21 +180,70 @@ const server = createServer(async (request, response) => {
       if (!timingSafeEqual(Buffer.from(candidate.hash, "hex"), Buffer.from(user.hash, "hex"))) {
         return send(response, 401, { error: "Nombre o contraseña incorrectos." });
       }
-      const token = randomBytes(32).toString("hex");
-      sessions.set(token, user.id);
+      const token = issueSession(user);
+      await saveStore(store);
       return send(response, 200, { token, user: publicUser(user) });
     }
 
+    if (!url.pathname.startsWith("/api/")) {
+      const served = await serveStatic(request, response, url);
+      if (served) return;
+    }
+
     const user = await authenticate(request, store);
+    if (!user) return send(response, 401, { error: "Inicia sesión para continuar." });
     if (request.method === "POST" && url.pathname === "/api/logout") {
       const token = request.headers.authorization?.replace(/^Bearer\s+/i, "");
-      if (token) sessions.delete(token);
+      if (token) {
+        const tokenHash = sessionTokenHash(token);
+        user.sessions = (user.sessions || []).filter(session => session.tokenHash !== tokenHash);
+        await saveStore(store);
+      }
       return send(response, 200, { ok: true });
     }
-    if (!user) return send(response, 401, { error: "Inicia sesión para continuar." });
 
     if (request.method === "GET" && url.pathname === "/api/me") {
       return send(response, 200, { user: publicUser(user), groups: store.groups.filter(group => group.members.some(member => member.id === user.id)).map(publicGroup) });
+    }
+    if (request.method === "GET" && url.pathname === "/api/characters") {
+      return send(response, 200, { characters: (user.characters || []).map(record => record.character) });
+    }
+    const userCharacterMatch = url.pathname.match(/^\/api\/characters\/([^/]+)$/);
+    if (userCharacterMatch) {
+      let characterId;
+      try { characterId = decodeURIComponent(userCharacterMatch[1]); }
+      catch { return send(response, 400, { error: "El ID del personaje no es válido." }); }
+      user.characters ||= [];
+      if (request.method === "PUT") {
+        const input = await body(request);
+        const character = input.character;
+        if (
+          !character || typeof character !== "object" || Array.isArray(character) ||
+          character.id !== characterId || typeof character.name !== "string" ||
+          character.name.length > 50 || !character.fields || typeof character.fields !== "object" ||
+          Array.isArray(character.fields) || !character.abilityScores ||
+          typeof character.abilityScores !== "object" || Array.isArray(character.abilityScores)
+        ) {
+          return send(response, 400, { error: "La ficha enviada no es válida." });
+        }
+        const record = {
+          id: characterId, name: character.name, character,
+          updatedAt: new Date().toISOString()
+        };
+        const existing = user.characters.findIndex(item => item.id === characterId);
+        if (existing < 0) user.characters.push(record);
+        else user.characters[existing] = record;
+        await saveStore(store);
+        return send(response, 200, { ok: true });
+      }
+      if (request.method === "DELETE") {
+        const remaining = user.characters.filter(item => item.id !== characterId);
+        if (remaining.length !== user.characters.length) {
+          user.characters = remaining;
+          await saveStore(store);
+        }
+        return send(response, 200, { ok: true });
+      }
     }
     if (request.method === "POST" && url.pathname === "/api/groups") {
       const input = await body(request);
@@ -140,10 +266,25 @@ const server = createServer(async (request, response) => {
       await saveStore(store);
       return send(response, 200, { group: publicGroup(group) });
     }
+    const leaveMatch = url.pathname.match(/^\/api\/groups\/([a-f0-9]+)\/leave$/);
+    if (request.method === "POST" && leaveMatch) {
+      const group = store.groups.find(item => item.id === leaveMatch[1] && item.members.some(member => member.id === user.id));
+      if (!group) return send(response, 404, { error: "No se encontró el grupo." });
+      if (group.ownerId === user.id) return send(response, 403, { error: "Quien creó el grupo no puede salir; debe borrarlo para todos." });
+      group.members = group.members.filter(member => member.id !== user.id);
+      await saveStore(store);
+      return send(response, 200, { ok: true });
+    }
     const match = url.pathname.match(/^\/api\/groups\/([a-f0-9]+)(?:\/characters(?:\/([a-f0-9-]+))?)?$/);
     if (match) {
       const group = store.groups.find(item => item.id === match[1] && item.members.some(member => member.id === user.id));
       if (!group) return send(response, 404, { error: "No se encontró el grupo." });
+      if (request.method === "DELETE" && !match[2]) {
+        if (group.ownerId !== user.id) return send(response, 403, { error: "Solo quien creó el grupo puede borrarlo." });
+        store.groups = store.groups.filter(item => item.id !== group.id);
+        await saveStore(store);
+        return send(response, 200, { ok: true });
+      }
       if (request.method === "GET" && !match[2]) return send(response, 200, { group: publicGroup(group), inviteCode: group.ownerId === user.id ? group.inviteCode : undefined });
       if (request.method === "POST" && url.pathname.endsWith("/characters")) {
         const input = await body(request);
@@ -171,11 +312,29 @@ const server = createServer(async (request, response) => {
         return send(response, 200, { ok: true });
       }
     }
+    const roomMatch = url.pathname.match(/^\/api\/groups\/([a-f0-9]+)\/room$/);
+    if (roomMatch) {
+      const group = store.groups.find(item => item.id === roomMatch[1] && item.members.some(member => member.id === user.id));
+      if (!group) return send(response, 404, { error: "No se encontró el grupo." });
+      group.messages ||= [];
+      if (request.method === "GET") return send(response, 200, { messages: group.messages.slice(-150) });
+      if (request.method === "POST") {
+        const input = await body(request);
+        if (!["text", "roll"].includes(input.type)) return send(response, 400, { error: "Tipo de mensaje no válido." });
+        const content = typeof input.content === "string" ? input.content.trim() : "";
+        if (!content || content.length > 500) return send(response, 400, { error: "El mensaje debe tener entre 1 y 500 caracteres." });
+        const message = { id: randomBytes(12).toString("hex"), author: user.name, type: input.type, content, createdAt: new Date().toISOString() };
+        group.messages.push(message);
+        if (group.messages.length > 500) group.messages = group.messages.slice(-500);
+        await saveStore(store);
+        return send(response, 201, { message });
+      }
+    }
     return send(response, 404, { error: "Ruta no encontrada." });
   } catch (error) {
     console.error(error);
     return send(response, error.status || 500, { error: error.status ? error.message : "Error interno del servidor." });
   }
-});
+}
 
 server.listen(port, () => console.log(`API de Canal Estelar disponible en http://localhost:${port}`));

@@ -106,6 +106,8 @@ let profileImage = "";
 let largeImage = "";
 let inventoryItems = [];
 let editingInventoryId = null;
+let accountCharacterSaver = null;
+let accountCharacterCache = null;
 
 const nameInput = document.querySelector("#character-name");
 const profilePreview = document.querySelector("#profile-preview");
@@ -156,8 +158,9 @@ function rollD20OverInterface(name, bonus, diceNotation = "1d20", onComplete = n
       () => null,
       notation => {
         const dieValues = notation.result;
+        const dieSides = Number(diceNotation.match(/d(\d+)/i)?.[1] || 20);
         const validResult = Array.isArray(dieValues) && dieValues.length > 0 &&
-          dieValues.every(value => Number.isInteger(value) && value >= 1 && value <= 20);
+          dieValues.every(value => Number.isInteger(value) && value >= 0 && value <= dieSides);
         if (notation.error || !validResult) {
           diceTotal.textContent = "No se pudo determinar el resultado del dado.";
           setStatus("La tirada no terminó correctamente. Inténtalo de nuevo.", "error");
@@ -167,6 +170,7 @@ function rollD20OverInterface(name, bonus, diceNotation = "1d20", onComplete = n
           const dieValue = dieValues[0];
           const outcome = `1d20 (${dieValue}) ${bonus < 0 ? "−" : "+"} ${Math.abs(bonus)} = ${dieValue + bonus}`;
           diceTotal.textContent = outcome;
+          window.crowGroupRoom?.recordRoll(`${name}: ${outcome}`);
         }
         diceClose.hidden = false;
         diceClose.focus();
@@ -834,6 +838,7 @@ function parseBackupCharacters(contents) {
 }
 
 function getCharacters() {
+  if (accountCharacterCache !== null) return accountCharacterCache;
   try {
     const stored = localStorage.getItem(storageKey);
     if (!stored) return [];
@@ -854,18 +859,33 @@ function getCharacters() {
   }
 }
 
-function saveCharacters(characters) {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(characters));
-  } catch (error) {
-    if (error?.name === "QuotaExceededError" || error?.code === 22 || error?.code === 1014) {
-      throw new Error("El navegador no tiene suficiente espacio de almacenamiento. Prueba con imágenes más pequeñas.");
-    }
-    if (error?.name === "SecurityError") {
-      throw new Error("El navegador bloqueó el almacenamiento local. Permite los datos del sitio e inténtalo de nuevo.");
-    }
-    throw new Error("El navegador no pudo guardar los datos. Comprueba la configuración de almacenamiento del sitio.");
+async function saveCharacters(characters) {
+  if (!accountCharacterSaver) {
+    throw new Error("Inicia sesión para guardar personajes en tu cuenta.");
   }
+  await accountCharacterSaver(characters);
+  accountCharacterCache = JSON.parse(JSON.stringify(characters));
+}
+
+function setAccountCharacterSaver(saver) {
+  accountCharacterSaver = saver;
+}
+
+function replaceAccountCharacters(characters) {
+  const draftError = resetForm();
+  if (draftError) throw new Error(draftError);
+  localStorage.removeItem(storageKey);
+  accountCharacterCache = characters;
+  refreshSavedCharacters("");
+}
+
+function clearAccountCharacters() {
+  accountCharacterSaver = null;
+  accountCharacterCache = null;
+  const draftError = resetForm();
+  localStorage.removeItem(storageKey);
+  refreshSavedCharacters("");
+  return draftError;
 }
 
 function refreshSavedCharacters(selectedId = currentCharacterId) {
@@ -1428,7 +1448,7 @@ function openNewInventoryItem() {
   document.querySelector("#inventory-base").focus();
 }
 
-function handleInventoryListAction(event) {
+async function handleInventoryListAction(event) {
   if (!(event.target instanceof Element)) return;
   const button = event.target.closest("button[data-inventory-action]");
   if (!button) return;
@@ -1445,7 +1465,7 @@ function handleInventoryListAction(event) {
     inventoryItems = inventoryItems.filter(entry => entry.id !== item.id);
     if (editingInventoryId === item.id) resetInventoryForm();
     try {
-      if (editingFromSheet) persistCurrentCharacter();
+      if (editingFromSheet) await persistCurrentCharacter();
       else {
         renderInventory();
         scheduleDraftSave();
@@ -1529,7 +1549,7 @@ function validateRaceFieldsInEditor() {
   return true;
 }
 
-function persistCurrentCharacter() {
+async function persistCurrentCharacter() {
   if (!currentCharacterId) {
     throw new Error("No hay un personaje guardado para actualizar.");
   }
@@ -1540,7 +1560,7 @@ function persistCurrentCharacter() {
     throw new Error("El personaje ya no existe en la lista guardada. Vuelve a cargarlo antes de editarlo.");
   }
   characters[existingIndex] = character;
-  saveCharacters(characters);
+  await saveCharacters(characters);
   updateCharacterCode(character);
   refreshSavedCharacters(currentCharacterId);
   renderCharacterSheet(character);
@@ -1584,6 +1604,57 @@ function loadCharacter(character, preserveDraft = false) {
     draftError ? "error" : ""
   );
   return draftError;
+}
+
+function createRoomCharacterPreview(character, readOnly = false) {
+  const previousCharacter = characterData();
+  const previousCharacterId = currentCharacterId;
+  const previousSelection = savedSelect.value;
+  const previousTab = document.querySelector("[data-sheet-tab].is-active")?.dataset.sheetTab || "info";
+  const wasEditing = !characterEditor.hidden;
+
+  try {
+    loadCharacter(character, true);
+    const preview = document.createElement("section");
+    preview.className = "room-character-preview sheet-open";
+    const heading = document.createElement("div");
+    heading.className = "room-character-identity";
+    const portrait = document.querySelector("#sheet-profile-image").cloneNode(true);
+    portrait.removeAttribute("id");
+    const name = document.createElement("h3");
+    name.textContent = document.querySelector("#sheet-name").textContent;
+    heading.append(portrait, name);
+
+    const info = document.querySelector("#sheet-panel-info").cloneNode(true);
+    info.hidden = false;
+    info.removeAttribute("id");
+    const idPrefix = `room-preview-${crypto.randomUUID()}-`;
+    for (const element of info.querySelectorAll("[id]")) element.id = `${idPrefix}${element.id}`;
+    for (const element of info.querySelectorAll("[aria-labelledby]")) {
+      element.setAttribute(
+        "aria-labelledby",
+        element.getAttribute("aria-labelledby").split(/\s+/).map(id => `${idPrefix}${id}`).join(" ")
+      );
+    }
+    const previewButtons = info.querySelectorAll("button");
+    if (readOnly) previewButtons.forEach(button => { button.disabled = true; });
+    else {
+      const sourceButtons = document.querySelectorAll("#sheet-panel-info button");
+      previewButtons.forEach((button, index) => {
+        button.addEventListener("click", () => sourceButtons[index]?.click());
+      });
+    }
+    preview.append(heading, info);
+    return preview;
+  } finally {
+    loadCharacter(previousCharacter, true);
+    currentCharacterId = previousCharacterId;
+    if (wasEditing) {
+      setViewMode(false);
+      updateCharacterCode(null);
+    } else setActiveSheetTab(previousTab);
+    refreshSavedCharacters(previousSelection);
+  }
 }
 
 function resetForm() {
@@ -1632,7 +1703,7 @@ function clearDraft() {
 }
 
 function scheduleDraftSave() {
-  if (characterEditor.hidden) return;
+  if (characterEditor.hidden || document.body.classList.contains("account-locked")) return;
   window.clearTimeout(draftSaveTimer);
   draftStatus.textContent = "Guardando borrador…";
   draftSaveTimer = window.setTimeout(() => {
@@ -1649,6 +1720,7 @@ function scheduleDraftSave() {
 }
 
 function restoreDraft() {
+  if (document.body.classList.contains("account-locked")) return;
   try {
     const stored = localStorage.getItem(draftStorageKey);
     if (!stored) return;
@@ -1668,7 +1740,7 @@ function restoreDraft() {
 characterEditor.addEventListener("input", scheduleDraftSave);
 characterEditor.addEventListener("change", scheduleDraftSave);
 
-document.querySelector("#inventory-form").addEventListener("submit", event => {
+document.querySelector("#inventory-form").addEventListener("submit", async event => {
   event.preventDefault();
   const name = document.querySelector("#inventory-name").value.trim();
   const wasEditing = editingInventoryId !== null;
@@ -1718,7 +1790,7 @@ document.querySelector("#inventory-form").addEventListener("submit", event => {
       ...inventoryItems.filter(entry => entry.id !== item.id),
       item
     ]);
-    if (editingFromSheet) persistCurrentCharacter();
+    if (editingFromSheet) await persistCurrentCharacter();
     else renderInventory();
     document.querySelector("#inventory-dialog").close();
     resetInventoryForm();
@@ -1803,14 +1875,14 @@ document.querySelector("#copy-character-code").addEventListener("click", async (
   }
 });
 
-document.querySelector("#import-character-code").addEventListener("click", () => {
+document.querySelector("#import-character-code").addEventListener("click", async () => {
   try {
     const character = parseCharacterCode(characterCodeInput.value);
     const characters = getCharacters();
     const existingIndex = characters.findIndex(item => item.id === character.id);
     if (existingIndex === -1) characters.push(character);
     else characters[existingIndex] = character;
-    saveCharacters(characters);
+    await saveCharacters(characters);
     const draftError = loadCharacter(character);
     setStatus(
       draftError
@@ -1861,7 +1933,7 @@ backupFileInput.addEventListener("change", async event => {
       else added += 1;
       merged.set(character.id, character);
     }
-    saveCharacters([...merged.values()]);
+    await saveCharacters([...merged.values()]);
     refreshSavedCharacters(currentCharacterId);
     setStatus(
       `Copia restaurada: ${added} personaje(s) añadido(s) y ${updated} actualizado(s). Los demás se conservaron.`,
@@ -2061,7 +2133,7 @@ cropDialog.addEventListener("cancel", cleanupCrop);
 cropDialog.addEventListener("close", cleanupCrop);
 window.addEventListener("resize", renderCropPreview);
 
-document.querySelector("#save-character").addEventListener("click", () => {
+document.querySelector("#save-character").addEventListener("click", async () => {
   const name = nameInput.value.trim();
   if (!name) {
     setStatus("Escribe un nombre antes de guardar el personaje.", "error");
@@ -2076,7 +2148,7 @@ document.querySelector("#save-character").addEventListener("click", () => {
     const existingIndex = characters.findIndex(item => item.id === character.id);
     if (existingIndex === -1) characters.push(character);
     else characters[existingIndex] = character;
-    saveCharacters(characters);
+    await saveCharacters(characters);
     const draftError = clearDraft();
     currentCharacterId = character.id;
     updateCharacterCode(character);
@@ -2165,7 +2237,7 @@ deleteConfirmDialog.addEventListener("close", () => {
   pendingDeleteId = null;
 });
 
-document.querySelector("#confirm-delete").addEventListener("click", () => {
+document.querySelector("#confirm-delete").addEventListener("click", async () => {
   if (!pendingDeleteId) return;
   const characterId = pendingDeleteId;
   try {
@@ -2178,7 +2250,7 @@ document.querySelector("#confirm-delete").addEventListener("click", () => {
       return;
     }
     const remaining = characters.filter(item => item.id !== characterId);
-    saveCharacters(remaining);
+    await saveCharacters(remaining);
     const draftError = character?.id === currentCharacterId ? resetForm() : "";
     refreshSavedCharacters("");
     deleteConfirmDialog.close();
@@ -2240,6 +2312,10 @@ restoreDraft();
 window.crowCharacterStore = {
   getCharacters,
   saveCharacters,
+  setAccountCharacterSaver,
+  replaceAccountCharacters,
+  clearAccountCharacters,
   refreshSavedCharacters,
-  loadCharacter
+  loadCharacter,
+  createRoomCharacterPreview
 };

@@ -15,7 +15,7 @@
   <script src="script.js" defer></script>
   <script src="js/campaigns.js" defer></script>
 </head>
-<body>
+<body class="account-locked">
   <main class="page">
     <header>
       <p class="eyebrow">Canal Estelar / Tribu Crow</p>
@@ -25,7 +25,7 @@
 
     <section class="section account-section" aria-labelledby="account-title">
       <div class="section-heading">
-        <div><h2 id="account-title">Grupos de campaña</h2><p>Entra con tu cuenta para compartir fichas con tus amigos.</p></div>
+        <div><h2 id="account-title">Tu cuenta y campañas</h2><p>Inicia sesión o crea una cuenta para crear personajes y guardarlos en ella.</p></div>
       </div>
       <div class="section-content">
         <div id="account-auth" class="account-auth">
@@ -43,15 +43,15 @@
             <form id="group-join-form"><label class="field" for="group-invite-code">Unirme con código<input id="group-invite-code" maxlength="20" placeholder="Código de invitación" required></label><button class="button" type="submit">Unirme</button></form>
           </div>
           <div id="group-list" class="group-list"></div>
-          <p id="account-status" class="status" role="status" aria-live="polite"></p>
         </div>
+        <p id="account-status" class="status" role="status" aria-live="polite"></p>
       </div>
     </section>
     <section class="section" aria-labelledby="saved-title">
       <div class="section-heading">
         <div>
           <h2 id="saved-title">Tus personajes</h2>
-          <p>Se guardan en este navegador. Abre una hoja para verla o editarla.</p>
+          <p>Se guardan en tu cuenta. Abre una hoja para verla o editarla.</p>
         </div>
         <button class="button" id="theme-toggle" type="button" aria-pressed="false">Modo oscuro</button>
       </div>
