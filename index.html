@@ -6,11 +6,14 @@
   <meta name="theme-color" content="#171717">
   <title>Canal Estelar / Tribu Crow — Ficha nivel 0</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="animations.css">
   <script src="vendor/dice/libs/three.min.js" defer></script>
   <script src="vendor/dice/libs/cannon.min.js" defer></script>
   <script src="vendor/dice/libs/teal.js" defer></script>
   <script src="vendor/dice/dice.js" defer></script>
+  <script src="data/races.js" defer></script>
   <script src="script.js" defer></script>
+  <script src="js/campaigns.js" defer></script>
 </head>
 <body>
   <main class="page">
@@ -20,6 +23,30 @@
       <p class="intro">Una ficha para crear a tu habitante de la Tribu Crow. Empiezas en nivel 0 y sin clase: tu camino se descubrirá durante la aventura.</p>
     </header>
 
+    <section class="section account-section" aria-labelledby="account-title">
+      <div class="section-heading">
+        <div><h2 id="account-title">Grupos de campaña</h2><p>Entra con tu cuenta para compartir fichas con tus amigos.</p></div>
+      </div>
+      <div class="section-content">
+        <div id="account-auth" class="account-auth">
+          <form id="account-form" class="account-form">
+            <label class="field" for="account-name">Nombre<input id="account-name" autocomplete="username" minlength="3" maxlength="24" required></label>
+            <label class="field" for="account-password">Contraseña<input id="account-password" type="password" autocomplete="current-password" minlength="8" required></label>
+            <div class="account-buttons"><button class="button primary" type="submit" data-account-action="login">Entrar</button><button class="button" type="submit" data-account-action="register">Crear cuenta</button></div>
+          </form>
+          <label class="field account-api-field" for="account-api-url">Dirección del servidor<input id="account-api-url" type="url" placeholder="http://localhost:3000"></label>
+        </div>
+        <div id="account-panel" hidden>
+          <div class="account-toolbar"><p>Sesión: <strong id="account-current-name"></strong></p><button class="button" id="account-logout" type="button">Cerrar sesión</button></div>
+          <div class="group-actions">
+            <form id="group-create-form"><label class="field" for="group-new-name">Crear grupo<input id="group-new-name" maxlength="60" placeholder="Nombre de la campaña" required></label><button class="button primary" type="submit">Crear grupo</button></form>
+            <form id="group-join-form"><label class="field" for="group-invite-code">Unirme con código<input id="group-invite-code" maxlength="20" placeholder="Código de invitación" required></label><button class="button" type="submit">Unirme</button></form>
+          </div>
+          <div id="group-list" class="group-list"></div>
+          <p id="account-status" class="status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
     <section class="section" aria-labelledby="saved-title">
       <div class="section-heading">
         <div>
